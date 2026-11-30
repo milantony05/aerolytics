@@ -73,3 +73,14 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
     def fail(*args,**kwargs): raise httpx.ReadTimeout('timeout')
     monkeypatch.setattr(Client,'post',fail)
     assert client.post('/api/explain',json={'route':['KSFO','KLAX'],'products':['METAR']}).status_code==502
+
+def test_only_latest_station_observation_is_presented_as_current():
+    class History(FakeProvider):
+        def fetch(self,product,params):
+            if product!='metar': return super().fetch(product,params)
+            return SourceResult('available',[
+                {'icaoId':'KSFO','lat':37.62,'lon':-122.38,'rawOb':'KSFO 301053Z 28030KT 2SM RA BKN004 15/12 A3012'},
+                {'icaoId':'KSFO','lat':37.62,'lon':-122.38,'rawOb':'KSFO 301153Z 28008KT 10SM CLR 15/12 A3012'}])
+    result=build_briefing(['KSFO','KLAX'],['METAR'],History(),NOW)
+    assert len(result['reports'])==1
+    assert result['reports'][0]['category']=='Clear'
