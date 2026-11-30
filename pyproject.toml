@@ -1,0 +1,11 @@
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["aerolytics.weather", "aerolytics.geometry"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true

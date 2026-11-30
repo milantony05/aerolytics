@@ -73,3 +73,8 @@ logs/
 .cache/
 .coverage
 htmlcov/
+
+.vercel/
+frontend/test-results/
+frontend/playwright-report/
+frontend/coverage/

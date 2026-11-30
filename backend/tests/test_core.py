@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 import pytest
-from backend.weather import decode_metar, classify
-from backend.geometry import distance_nm, near_route, route_points, polygon_hits_route
+from aerolytics.weather import decode_metar, classify
+from aerolytics.geometry import distance_nm, near_route, route_points, polygon_hits_route
 
 NOW = datetime(2026, 11, 30, 12, tzinfo=timezone.utc)
 
@@ -45,10 +45,11 @@ def test_zero_length_and_enclosing_polygon():
 
 def test_provider_uses_published_contract():
     import httpx
-    from backend.provider import WeatherProvider
+    from aerolytics.provider import WeatherProvider
     def reply(request):
         assert request.url.path == '/api/data/metar'
         assert request.url.params['format'] == 'json'
         return httpx.Response(204)
     with httpx.Client(transport=httpx.MockTransport(reply)) as client:
         WeatherProvider(client).fetch('metar', {'ids':'KSFO'})
+

@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from backend.provider import WeatherProvider
+from aerolytics.provider import WeatherProvider
 
 
 @pytest.mark.parametrize('status,payload,expected', [
@@ -29,6 +29,7 @@ def test_timeout_is_not_empty_weather():
 
 def test_application_imports_without_ai_key(monkeypatch):
     monkeypatch.delenv('GEMINI_API_KEY', raising=False)
-    from backend.app import app
+    from aerolytics.app import app
     from fastapi.testclient import TestClient
     assert TestClient(app).get('/api/health').status_code == 200
+

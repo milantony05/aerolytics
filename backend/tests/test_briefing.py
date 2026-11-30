@@ -1,8 +1,8 @@
 from datetime import datetime, timezone
 from fastapi.testclient import TestClient
-from backend.app import app
-from backend.briefing import build_briefing
-from backend.provider import SourceResult
+from aerolytics.app import app
+from aerolytics.briefing import build_briefing
+from aerolytics.provider import SourceResult
 
 NOW=datetime(2026,11,30,12,tzinfo=timezone.utc)
 
@@ -37,3 +37,4 @@ def test_api_validation_and_demo():
 def test_explanation_disabled_without_key(monkeypatch):
     monkeypatch.delenv('GEMINI_API_KEY',raising=False)
     assert TestClient(app).post('/api/explain',json={'route':['KSFO','KLAX'],'products':['METAR']}).status_code==503
+
