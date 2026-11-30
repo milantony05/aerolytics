@@ -70,3 +70,6 @@ logs/
 
 # Environment variables
 .env
+.cache/
+.coverage
+htmlcov/
