@@ -1,6 +1,7 @@
 """Deterministic METAR normalization and documented demonstration severity policy."""
 from datetime import datetime, timedelta, timezone
 from metar import Metar
+import re
 
 
 def classify(observation: dict) -> dict:
@@ -42,7 +43,11 @@ def decode_metar(raw: str, now: datetime) -> dict:
               'visibility_sm': None, 'ceiling_ft': None, 'temperature_c': None,
               'weather': '', 'observed_at': None, 'freshness': 'unknown'}
     try:
-        obs = Metar.Metar(raw, month=now.month, year=now.year, strict=True)
+        token = re.search(r'\b(\d{2})\d{4}Z\b', raw)
+        reference = now
+        if token and int(token.group(1)) > now.day + 1:
+            reference = now.replace(day=1) - timedelta(days=1)
+        obs = Metar.Metar(raw, month=reference.month, year=reference.year, strict=True)
         observed = obs.time.replace(tzinfo=timezone.utc)
         if observed > now + timedelta(days=1):
             previous = now.replace(day=1) - timedelta(days=1)
