@@ -21,7 +21,7 @@ class WeatherProvider:
     def fetch(self, product: str, parameters: dict[str, str]) -> SourceResult:
         try:
             response = self.client.get(
-                f'https://aviationweather.gov/api/site/{product}',
+                f'https://aviationweather.gov/api/data/{product}',
                 params={**parameters, 'format': 'json'},
                 headers={'User-Agent': 'Aerolytics/2.0'},
                 timeout=10,
