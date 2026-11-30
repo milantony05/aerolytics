@@ -125,8 +125,12 @@ def build_briefing(route, products, provider, now):
                 if relevant:
                     normalized=normalize(product,record,now)
                     # A report returned by adjacent query boxes appears only once.
-                    key=f"{product}:{normalized['station']}:{normalized['raw']}"
-                    reports[key]=normalized
+                    key=f"{product}:{normalized['station']}"
+                    if product not in ('METAR','TAF'):
+                        key += ':' + normalized['raw']
+                    previous=reports.get(key)
+                    if previous is None or (normalized.get('observed_at') or '') >= (previous.get('observed_at') or ''):
+                        reports[key]=normalized
                     matched+=1
         state='unavailable' if failed==len(results) else 'partial' if failed or truncated or unlocated or (limited and product!='SIGMET') else 'available' if matched else 'empty'
         status[product]={'status':state,'failed_requests':failed,'truncated':truncated,
