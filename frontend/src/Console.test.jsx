@@ -163,7 +163,12 @@ test("help owns repository link and Aero formats emphasis", async () => {
     .mockResolvedValueOnce({
       ok: true,
       headers: { get: () => "application/json" },
-      json: async () => ({ text: "**KLAX:** Rain\n* Check TAF" }),
+      json: async () => ({ text: "**KLAX:** Rain\n* Check TAF\n" + "x".repeat(650) }),
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      headers: { get: () => "application/json" },
+      json: async () => ({ text: "More detail" }),
     });
   render(<App />);
   expect(
@@ -190,4 +195,10 @@ test("help owns repository link and Aero formats emphasis", async () => {
   expect(await screen.findByText("KLAX:")).toHaveProperty("tagName", "STRONG");
   expect(screen.getByText(/• Check TAF/)).toBeInTheDocument();
   expect(JSON.parse(fetch.mock.calls[1][1].body).snapshot_token).toBe("signed");
+  await userEvent.type(screen.getByLabelText("Ask a question about your route"), "And KLAX?");
+  await userEvent.click(screen.getByRole("button", { name: "Send question" }));
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
+  const history = JSON.parse(fetch.mock.calls[2][1].body).history;
+  expect(history.at(-1).role).toBe("assistant");
+  expect(history.at(-1).text.length).toBe(500);
 });
