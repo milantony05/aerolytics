@@ -1,10 +1,8 @@
-# Aerolytics — Your Weather Copilot
+# Aerolytics - Weather Copilot
 
 **Aviation weather for the route you’re planning.** See airport observations, terminal forecasts, pilot reports, and active advisories in one briefing. Follow each finding back to its original report.
 
 **[Open Aerolytics](https://aerolytics-weather-intelligence.vercel.app)** · [Technical report](docs/project-report.md)
-
-[Dashboard tour](#dashboard-tour) · [Local setup](#local-setup) · [How it works](#how-it-works) · [API](#api) · [Testing](#testing) · [Deployment](#deployment)
 
 ## Dashboard tour
 
