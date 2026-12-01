@@ -54,6 +54,11 @@ class DemoProvider:
                         "issueTime": DEMO_TIME.timestamp() - 2400,
                         "validTimeFrom": DEMO_TIME.timestamp(),
                         "validTimeTo": DEMO_TIME.timestamp() + 86400,
+                        "fcsts": [{"timeFrom": DEMO_TIME.timestamp(),
+                                   "timeTo": DEMO_TIME.timestamp() + 21600,
+                                   "fcstChange": None, "wspd": 12,
+                                   "visib": "6+", "wxString": None,
+                                   "clouds": [{"cover": "FEW", "base": 2000}]}],
                     }
                 ],
             )

@@ -19,6 +19,7 @@ def arrival_forecast(route, coords, reports, departure_at, ground_speed_kt):
         eta = departure_at + timedelta(hours=elapsed_nm / ground_speed_kt)
         candidates = [r for r in reports if r["product"] == "TAF" and r["station"] == code]
         match = None
+        conditional = []
         for report in candidates:
             for period in report.get("forecast_periods", []):
                 try:
@@ -26,13 +27,21 @@ def arrival_forecast(route, coords, reports, departure_at, ground_speed_kt):
                     end = datetime.fromisoformat(period["time_to"])
                 except (ValueError, TypeError, KeyError):
                     continue
-                if begin <= eta < end and period.get("change") in (None, "FM"):
-                    match = {**period, "report_id": report["id"], "raw": report.get("raw", "")}
+                if begin <= eta < end:
+                    if period.get("change") in (None, "FM"):
+                        match = {**period, "report_id": report["id"]}
+                    else:
+                        conditional.append(period.get("change"))
         result.append({
             "icao": code,
             "eta": eta.isoformat(),
             "distance_from_departure_nm": round(elapsed_nm),
             "forecast": match,
-            "forecast_status": "TAF period matched" if match else "No TAF period covers this estimated time",
+            "forecast_status": (
+                "TAF period matched; conditional changes may apply"
+                if match and conditional else "TAF period matched" if match
+                else "No TAF period covers this estimated time"
+            ),
+            "conditional_changes": conditional,
         })
     return result

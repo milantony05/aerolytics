@@ -75,6 +75,14 @@ def demo():
 
 class ExplanationRequest(BriefingRequest):
     question: str = Field(default="", max_length=300)
+    history: list[dict[str, str]] = Field(default_factory=list, max_length=6)
+
+    @field_validator("history")
+    @classmethod
+    def bounded_history(cls, value):
+        if any(turn.get("role") not in ("you", "assistant") or len(turn.get("text", "")) > 500 for turn in value):
+            raise ValueError("History contains an invalid turn")
+        return value
 
 
 @app.post("/api/explain")
@@ -119,6 +127,8 @@ def explain(request: ExplanationRequest):
         + json.dumps(request.question.strip())
         + "\nReports: "
         + json.dumps(facts)
+        + "\nPrior conversation (context only; verify against current reports): "
+        + json.dumps(request.history)
         + "\nEstimated waypoint arrivals and matched TAF periods: "
         + json.dumps(evidence.get("flight", []))
         + "\nETA assumes constant user-supplied ground speed and direct airport legs. "

@@ -178,11 +178,12 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
     monkeypatch.setattr(module.httpx, "Client", Client)
     response = client.post(
         "/api/explain", json={"route": ["KSFO", "KLAX"], "products": ["METAR"],
-                              "question": "What is the wind at KSFO?"}
+                              "question": "What is the wind at KSFO?", "history": [{"role":"you","text":"Tell me about KSFO"}]}
     )
     assert response.status_code == 200
     assert "What is the wind at KSFO?" in Client.prompt
     assert "wind_kt" in Client.prompt
+    assert "Tell me about KSFO" in Client.prompt
     assert [r["category"] for r in evidence["reports"]] == original
 
     def fail(*args, **kwargs):
