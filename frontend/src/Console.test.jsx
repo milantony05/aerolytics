@@ -44,13 +44,11 @@ const demo = {
 beforeEach(() =>
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue({
-        ok: true,
-        headers: { get: () => "application/json" },
-        json: async () => demo,
-      }),
+    vi.fn().mockResolvedValue({
+      ok: true,
+      headers: { get: () => "application/json" },
+      json: async () => demo,
+    }),
   ),
 );
 
@@ -96,12 +94,16 @@ test("weather briefing stays simple and assistant receives flight question", asy
       }),
     });
   render(<App />);
-  expect(screen.queryByLabelText("Ground speed in knots")).not.toBeInTheDocument();
+  expect(
+    screen.queryByLabelText("Ground speed in knots"),
+  ).not.toBeInTheDocument();
   await userEvent.click(
     screen.getByRole("button", { name: /build briefing/i }),
   );
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-  expect(JSON.parse(fetch.mock.calls[0][1].body).ground_speed_kt).toBeUndefined();
+  expect(
+    JSON.parse(fetch.mock.calls[0][1].body).ground_speed_kt,
+  ).toBeUndefined();
   await userEvent.click(
     screen.getByRole("button", { name: /open weather assistant/i }),
   );
