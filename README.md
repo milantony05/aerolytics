@@ -29,7 +29,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-41 backend tests, 5 component tests and 3 browser scenarios were passing at implementation. The coverage gate is 90% for weather parsing/classification and spherical geometry; measured combined coverage is 97%. Live source checks are separate from deterministic tests.
+42 backend tests, 7 component tests and 3 browser scenarios were passing at the latest local check. The coverage gate is 90% for weather parsing/classification and spherical geometry; measured combined coverage is 97%. Live source checks are separate from deterministic tests.
 
 ## Architecture
 
@@ -53,9 +53,9 @@ The authoritative AWC OpenAPI schema and a live station request confirmed `/api/
 
 Import this repository with the repository root as the project root. `vercel.json` declares Vercel Services: frontend at `/`, FastAPI at `/api/*`. Services/Python support must be available on the account. Use Preview first; verify `/api/health`, `/api/demo`, a live briefing, and mobile navigation before production promotion. Runtime state is ephemeral. Keep secrets out of browser environment variables.
 
-Optionally set `GEMINI_API_KEY` as a server environment variable. Local Uvicorn does not automatically load `.env`; set it in your shell. `/api/explain` re-fetches source evidence and sends only normalized facts, never pasted NOTAM text. Configure account-level rate/spend limits before exposing paid AI functionality publicly.
+Optionally set `GEMINI_API_KEY` as a server environment variable. Local Uvicorn does not automatically load `.env`; set it in your shell. After a live briefing loads, the dashboard can summarize it or answer a question about its sourced weather reports. `/api/explain` re-fetches source evidence and sends only normalized facts and the question, never pasted NOTAM text. It is a grounded briefing assistant, not a general chatbot. Configure account-level rate/spend limits before exposing paid AI functionality publicly.
 
-No Vercel preview has yet been verified. Deployment requires authenticated Vercel access. No production deployment is claimed.
+The user deployed [the production site](https://aerolytics-weather-intelligence.vercel.app). `/api/health` and `/api/demo` were observed working there; a live briefing failed on a multi-polygon SIGMET response. The regression fix is covered locally and needs verification after Vercel redeploys the new commit.
 
 ## Interview walkthrough
 
