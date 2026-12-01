@@ -228,23 +228,65 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
         )
 
     monkeypatch.setattr(Client, "post", truncated)
-    assert (
-        client.post(
-            "/api/explain", json={"route": ["KSFO", "KLAX"], "products": ["TAF"]}
-        ).status_code
-        == 502
+    incomplete = client.post(
+        "/api/explain", json={"route": ["KSFO", "KLAX"], "products": ["TAF"]}
     )
+    assert incomplete.status_code == 200
+    assert incomplete.json()["fallback"] is True
+    assert "briefing shows" in incomplete.json()["text"]
 
     def fail(*args, **kwargs):
         raise httpx.ReadTimeout("timeout")
 
     monkeypatch.setattr(Client, "post", fail)
-    assert (
-        client.post(
-            "/api/explain", json={"route": ["KSFO", "KLAX"], "products": ["METAR"]}
-        ).status_code
-        == 502
+    failure = client.post(
+        "/api/explain", json={"route": ["KSFO", "KLAX"], "products": ["METAR"]}
     )
+    assert failure.status_code == 200
+    assert failure.json()["fallback"] is True
+
+
+def test_signed_snapshot_answers_without_refetching_coordinates(monkeypatch):
+    import aerolytics.app as module
+    from aerolytics.demo import demo_briefing
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    evidence = demo_briefing()
+    evidence["signature"] = module.snapshot_signature(evidence, "test")
+
+    def no_refetch(request):
+        raise AssertionError("chat must use the loaded briefing")
+
+    monkeypatch.setattr(module, "briefing", no_refetch)
+
+    class FailedGemini:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def post(self, *args, **kwargs):
+            raise httpx.ReadTimeout("timeout")
+
+    monkeypatch.setattr(module.httpx, "Client", FailedGemini)
+    client = TestClient(app)
+    payload = {"route": evidence["route"], "products": ["METAR"], "snapshot": evidence}
+    response = client.post("/api/explain", json=payload)
+    assert response.status_code == 200
+    assert response.json()["fallback"] is True
+    evidence["distance_nm"] = 9999
+    tampered = client.post("/api/explain", json=payload)
+    assert tampered.status_code == 422
+    evidence["reports"] = []
+    evidence.pop("signature")
+    evidence["signature"] = module.snapshot_signature(evidence, "test")
+    empty = client.post("/api/explain", json=payload)
+    assert empty.status_code == 200
+    assert "no weather reports are available" in empty.json()["text"].lower()
 
 
 def test_only_latest_station_observation_is_presented_as_current():

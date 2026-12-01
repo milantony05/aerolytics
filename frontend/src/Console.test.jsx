@@ -151,3 +151,45 @@ test("menu and map controls expose their actions", async () => {
     screen.getByRole("button", { name: "Switch to street map" }),
   ).toBeInTheDocument();
 });
+
+test("help owns repository link and Aero formats emphasis", async () => {
+  const live = { ...demo, mode: "live", signature: "signed" };
+  fetch
+    .mockResolvedValueOnce({
+      ok: true,
+      headers: { get: () => "application/json" },
+      json: async () => live,
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      headers: { get: () => "application/json" },
+      json: async () => ({ text: "**KLAX:** Rain\n* Check TAF" }),
+    });
+  render(<App />);
+  expect(
+    screen.getByRole("button", { name: "Open weather assistant" }),
+  ).toHaveTextContent("Ask Aero");
+  expect(
+    screen.queryByRole("link", { name: /GitHub/i }),
+  ).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Help view" }));
+  expect(
+    screen.getByRole("link", { name: /source on GitHub/i }),
+  ).toHaveAttribute("href", "https://github.com/milantony05/aerolytics");
+  await userEvent.click(screen.getByRole("button", { name: "Plan view" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: /build briefing/i }),
+  );
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Open weather assistant" }),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: /which reports need attention/i }),
+  );
+  expect(await screen.findByText("KLAX:")).toHaveProperty("tagName", "STRONG");
+  expect(screen.getByText(/• Check TAF/)).toBeInTheDocument();
+  expect(JSON.parse(fetch.mock.calls[1][1].body).snapshot.signature).toBe(
+    "signed",
+  );
+});
