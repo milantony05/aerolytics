@@ -1,40 +1,35 @@
-# Aerolytics project report
+# Aerolytics technical report
 
-**Milan Tony · Aviation weather briefing · 1 December 2026**
+**Route-based aviation weather briefing**
 
-[Live application](https://aerolytics-weather-intelligence.vercel.app) · [Repository overview](../README.md) · [Original hackathon brief](1_Aero-Weather%20Briefing%20App.docx)
+[Live application](https://aerolytics-weather-intelligence.vercel.app) · [Repository overview](../README.md)
 
 ## 1. Project summary
 
 Aerolytics brings airport observations, forecasts, pilot reports, and significant weather advisories into one route briefing. Enter airports in flight order, select the products to include, and inspect the resulting findings on a map or in a prioritized list. Each finding retains its original report and explains why it received its category. A separate Sources view shows where coverage is missing or incomplete.
 
-The project began as a METAR parser for a 24-hour hackathon and evolved into a React and FastAPI application on Vercel. Its main engineering challenge was handling incomplete and inconsistent source data without turning missing information into a favorable result. Severity and corridor matching happen in deterministic code. Ask Aero, the optional Gemini assistant, explains evidence from the assembled briefing.
+Aerolytics runs on React and FastAPI and deploys to Vercel. Deterministic rules handle severity and corridor matching. Missing observations and upstream failures have explicit states, and Ask Aero, the optional Gemini assistant, explains evidence from the assembled briefing.
 
-## 2. Origin and requirements
+## 2. Functional scope
 
-The hackathon brief describes the work of collecting and interpreting coded reports before a flight. It asks for an intuitive interface, visualization and prioritization, selectable briefing products, and a consolidated weather view along a supplied flight plan. It calls out METAR, TAF, and NOTAM handling, favors public Aviation Weather Center data, and assumes development or demonstration on a Windows laptop with internet access.
-
-| Requirement | Delivered behavior | Scope boundary |
+| Capability | Behavior | Scope boundary |
 | --- | --- | --- |
-| Decode and prioritize airport weather | Normalized METAR observations, explicit reasons, UTC timestamps, and Clear, Significant, Severe, or Unknown categories | Aerolytics uses its own published thresholds. Some challenge examples classify differently under that policy. |
+| Decode and prioritize airport weather | Normalized METAR observations, explicit reasons, UTC timestamps, and Clear, Significant, Severe, or Unknown categories | Categories follow the thresholds documented in section 6. |
 | Request individual products or a combination | Selectable METAR, TAF, PIREP, and SIGMET with per-product status | NOTAMs are handled separately as user-supplied text. |
-| Consolidate findings for a supplied flight plan | Two to ten ordered airport waypoints and a 50 NM horizontal corridor | The route is represented by direct great-circle legs between airports. It does not import a filed flight plan or interpret airway, procedure, or altitude constraints. |
+| Consolidate findings for a route | Two to ten ordered airport waypoints and a 50 NM horizontal corridor | The route uses direct great-circle legs between airports. |
 | Show results at a glance and allow source inspection | Street and satellite map, airport status badges, severity-sorted findings, original report text, and JSON export | Airport and point-report markers can be inspected. Polygon matching happens on the server. |
 | Handle NOTAM material | Paste and search NOTAM text in the Notes view | No automated retrieval, validation, or integration with severity or AI. Notes are held in the current browser tab. |
-| Explore automation | Optional plain-language questions grounded in a live briefing | AI can summarize evidence and discuss approximate timing. Its output does not change the map or classifications. |
+| Explain a live briefing | Optional plain-language questions grounded in the available evidence | AI can summarize evidence and discuss approximate timing. Classification is handled by the weather policy. |
 
-## 3. Development from prototype to deployment
+## 3. Design decisions
 
-| Phase | Work and decisions |
+| Decision | Rationale |
 | --- | --- |
-| Hackathon prototype | Started with METAR decoding, added a TAF parser and a unified weather endpoint, integrated PIREPs, and put results on a Leaflet map. Git history records several stabilization passes and early API tests. |
-| Weather and geometry redesign | Separated provider requests, parser and policy, geometry, and response assembly. Added tests for source failures, report freshness, partial products, and routes crossing the antimeridian. |
-| Browser experience | Moved to a Vite dashboard with Plan, Reports, Sources, Notes, and Help views. Added a deterministic demo, airport search by city and code, accessible controls, a resizable map, and a dedicated mobile navigation mode. |
-| Deployment | Replaced the old Docker deployment files with Vercel Services configuration for a frontend and FastAPI backend on one domain. The local development proxy retains the same API paths. |
-| Production fixes | Tightened multi-area SIGMET handling and improved error messages. Reused signed briefing snapshots in Ask Aero after repeated station lookups caused follow-up requests to fail. Bounded chat history after long replies exceeded the next request's input limits. |
-| Final presentation | Narrowed the planner to route and weather products, kept a static centered departure marker, added severity colors, and changed the demo to Kochi → Bengaluru → Hyderabad. |
-
-Representative Git commits include `90af123` for the initial METAR outline, `dafd853` for normalization and spherical corridors, `c127237` for the dashboard, `87257e4` for signed snapshot bytes, and `e9d3e1a` for mobile navigation.
+| Separate provider access, weather rules, geometry, and briefing assembly | Each layer can be tested against fixed inputs, including provider failures and routes that cross the antimeridian. |
+| Keep the planner focused on airports and products | Readers can review the route first and open Reports or Sources when they need raw evidence or coverage details. |
+| Use the same API paths in development and production | The Vite proxy and Vercel routing let the browser send same-origin requests in both environments. |
+| Sign the briefing snapshot and limit chat history | Follow-up questions reuse the evidence already on screen and fit within the explanation endpoint's input limits. |
+| Run the demo through the normal briefing path | A fixed provider and timestamp make the sample reproducible without live weather calls. |
 
 ## 4. User workflow
 
@@ -127,6 +122,6 @@ GitHub Actions runs backend coverage, frontend tests, the production build, and 
 
 ## 8. Limitations and next steps
 
-Aerolytics is a portfolio demonstration for reviewing evidence. Its severity labels are application rules. Use official briefings and procedures for flight decisions. TAFs describe terminal conditions, station observations leave coverage gaps between airports, and provider coverage can vary. PIREPs primarily cover the United States and North Atlantic. SIGMET matching is horizontal, and 10 NM sampling makes the polygon check approximate near a corridor boundary. The current implementation does not match SIGMETs against a flight altitude or time at position. [Aviation Weather Center product coverage](https://aviationweather.gov/data/api/#schema)
+Use official briefings and procedures for flight decisions. Aerolytics applies its own severity rules. TAFs describe terminal conditions, and station observations leave coverage gaps between airports. PIREPs primarily cover the United States and North Atlantic. SIGMET matching uses horizontal geometry, and 10 NM sampling makes the polygon check approximate near a corridor boundary. The current implementation does not match SIGMETs against a flight altitude or time at position. [Aviation Weather Center product coverage](https://aviationweather.gov/data/api/#schema)
 
 Potential extensions are authorized NOTAM ingestion with source and validity tracking, flight plan import with airway and altitude information, and operational telemetry or shared rate limits for a higher-traffic public deployment. Each would need explicit source, behavior, and testing requirements before it expands the current scope.
