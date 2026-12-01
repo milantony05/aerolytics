@@ -43,4 +43,29 @@ test("reports, notes and assistant navigate on mobile", async ({ page }) => {
     .first()
     .click();
   await page.getByRole("button", { name: "Plan view" }).click();
+  await page.getByRole("button", { name: "Notes view" }).click();
+  await expect(page.getByLabel("Paste NOTAM text")).toHaveValue(
+    "RUNWAY CLOSED",
+  );
+});
+
+test("plane plays once, returns to departure, and can replay", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Load demo" }).click();
+  const plane = page.getByRole("button", { name: "Replay route animation" });
+  await expect(plane).toBeVisible();
+  await expect(plane).toHaveClass(/is-playing/);
+  await expect(plane).not.toHaveClass(/is-playing/, { timeout: 2500 });
+  const departure = await plane.evaluate((element) => element.style.transform);
+  await plane.press("Enter");
+  await expect(plane).toHaveClass(/is-playing/);
+  await expect
+    .poll(() => plane.evaluate((element) => element.style.transform))
+    .not.toBe(departure);
+  await expect(plane).not.toHaveClass(/is-playing/, { timeout: 2500 });
+  await expect
+    .poll(() => plane.evaluate((element) => element.style.transform))
+    .toBe(departure);
 });
