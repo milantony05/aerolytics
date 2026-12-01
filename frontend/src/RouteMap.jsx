@@ -175,6 +175,11 @@ export default function RouteMap({
           <Polyline
             positions={points}
             interactive={false}
+            pathOptions={{ color: "#164663", weight: 6, opacity: 0.9 }}
+          />
+          <Polyline
+            positions={points}
+            interactive={false}
             pathOptions={{ color: "#a5ebff", weight: 3 }}
           />
           {points.length > 1 && (

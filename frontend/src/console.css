@@ -968,7 +968,7 @@ p {
 .leaflet-container {
   background: #14253c;
 }
-.plane-marker {
+.leaflet-marker-icon.plane-marker {
   display: grid;
   place-items: center;
   color: #b9f5ff;
