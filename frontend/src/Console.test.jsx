@@ -29,3 +29,10 @@ test('source errors are visible',async()=>{
  render(<App/>); await userEvent.click(screen.getByRole('button',{name:/build briefing/i}));
  expect(await screen.findByRole('alert')).toHaveTextContent('Could not resolve airport');
 });
+
+test('dark theme can be toggled and persisted',async()=>{
+ localStorage.clear(); render(<App/>);
+ await userEvent.click(screen.getByRole('button',{name:'Toggle dark theme'}));
+ expect(document.documentElement.dataset.theme).toBe('dark');
+ expect(localStorage.getItem('aerolytics-theme')).toBe('dark');
+});
