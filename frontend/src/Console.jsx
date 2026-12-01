@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Plane,
   Layers,
@@ -71,9 +71,7 @@ async function readResponse(response, fallback) {
   return body;
 }
 
-function Notes() {
-  const [text, setText] = useState("");
-  const [query, setQuery] = useState("");
+function Notes({ text, setText, query, setQuery }) {
   const index = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
   return (
     <div className="notes-card">
@@ -137,6 +135,15 @@ export default function App() {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState([]);
   const [asking, setAsking] = useState(false);
+  const [notes, setNotes] = useState("");
+  const [notesQuery, setNotesQuery] = useState("");
+  const previewedBriefing = useRef(null);
+  const chatRequest = useRef(null);
+  const chatLog = useRef(null);
+  useEffect(() => {
+    if (chatLog.current)
+      chatLog.current.scrollTop = chatLog.current.scrollHeight;
+  }, [chatOpen, messages, asking]);
   const requestBody = () => ({
     route: route
       .trim()
@@ -145,11 +152,9 @@ export default function App() {
     products,
   });
   async function load(isDemo = false) {
+    if (loading || (!isDemo && !products.length)) return;
     setLoading(true);
     setError("");
-    setData(null);
-    setSelected(null);
-    setMessages([]);
     try {
       const response = await fetch(
         isDemo ? "/api/demo" : "/api/briefings",
@@ -167,6 +172,12 @@ export default function App() {
           ? "The server could not build the briefing. Try again or load the demo."
           : "Check the airports and selected weather reports.",
       );
+      chatRequest.current?.abort();
+      chatRequest.current = null;
+      setAsking(false);
+      setMessages([]);
+      setQuestion("");
+      setProductFilter("All");
       setData(result);
       setSelected(result.reports?.[0] || null);
       setView("plan");
@@ -182,13 +193,16 @@ export default function App() {
   }
   async function ask(preset) {
     const text = (preset || question).trim();
-    if (!text || !data || data.mode === "demo") return;
+    if (!text || !data || data.mode === "demo" || chatRequest.current) return;
+    const request = new AbortController();
+    chatRequest.current = request;
     setMessages((old) => [...old, { role: "you", text }]);
     setQuestion("");
     setAsking(true);
     try {
       const response = await fetch("/api/explain", {
         method: "POST",
+        signal: request.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           route: data.route,
@@ -207,19 +221,30 @@ export default function App() {
         response,
         "The assistant is unavailable right now.",
       );
-      setMessages((old) => [...old, { role: "assistant", text: answer.text }]);
+      if (!request.signal.aborted)
+        setMessages((old) => [
+          ...old,
+          { role: "assistant", text: answer.text },
+        ]);
     } catch (cause) {
+      if (request.signal.aborted) return;
       setMessages((old) => [
         ...old,
         { role: "assistant", text: cause.message },
       ]);
     } finally {
-      setAsking(false);
+      if (chatRequest.current === request) {
+        chatRequest.current = null;
+        setAsking(false);
+      }
     }
   }
   function download() {
+    const { snapshot_token: _snapshotToken, ...briefing } = data;
     const url = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+      new Blob([JSON.stringify(briefing, null, 2)], {
+        type: "application/json",
+      }),
     );
     const a = document.createElement("a");
     a.href = url;
@@ -245,6 +270,7 @@ export default function App() {
           className="nav-brand"
           title={expanded ? "Collapse menu" : "Expand menu"}
           aria-label={expanded ? "Collapse menu" : "Expand menu"}
+          aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
           <span className="brand-mark">
@@ -257,6 +283,7 @@ export default function App() {
             <button
               key={key}
               aria-label={name}
+              aria-current={view === key ? "page" : undefined}
               title={name}
               className={view === key ? "active" : ""}
               onClick={() => setView(key)}
@@ -322,6 +349,9 @@ export default function App() {
                     className="route-input"
                     value={route}
                     onChange={(e) => setRoute(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") load();
+                    }}
                     placeholder="KSFO KSBA KLAX"
                     spellCheck={false}
                   />
@@ -341,7 +371,7 @@ export default function App() {
                           title={
                             {
                               METAR: "Current airport observations",
-                              TAF: "Airport forecasts near your arrival time",
+                              TAF: "Published airport forecasts",
                               PIREP: "Pilot reports near the route",
                               SIGMET: "Active significant weather alerts",
                             }[p]
@@ -456,7 +486,9 @@ export default function App() {
                     >
                       <RouteMap
                         data={data}
+                        previewedBriefing={previewedBriefing}
                         onSelect={(r) => {
+                          setProductFilter("All");
                           setSelected(r);
                           setView("reports");
                         }}
@@ -668,7 +700,12 @@ export default function App() {
                   </p>
                 </div>
               </div>
-              <Notes />
+              <Notes
+                text={notes}
+                setText={setNotes}
+                query={notesQuery}
+                setQuery={setNotesQuery}
+              />
             </div>
           )}
           {view === "help" && (
@@ -692,10 +729,10 @@ export default function App() {
                 </p>
                 <h2>Read the result</h2>
                 <p>
-                  The map shows the route and nearby findings. Reports explains
-                  each category and shows the original text. Sources shows
-                  unavailable or partial coverage. Notes holds your own NOTAM
-                  text in this tab.
+                  Select the plane on the map to replay the route preview.
+                  Reports explains each category and shows the original text.
+                  Sources shows unavailable or partial coverage. Notes holds
+                  your own NOTAM text in this tab.
                 </p>
                 <h2>Ask Aero</h2>
                 <p>
@@ -737,7 +774,12 @@ export default function App() {
                 <X size={18} />
               </button>
             </div>
-            <div className="chat-messages">
+            <div
+              className="chat-messages"
+              ref={chatLog}
+              role="log"
+              aria-label="Aero conversation"
+            >
               <div className="chat-welcome">
                 <strong>What would you like to know?</strong>
                 <p>
