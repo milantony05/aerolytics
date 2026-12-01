@@ -16,7 +16,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. Load demo works without a key or weather network access (map tiles require internet). Demo reports are synthetic and explicitly labeled. Toggle dark mode in the header; the preference stays in browser storage. NOTAM text stays in the current tab.
+Open http://localhost:5173. Load demo works without a key or weather network access (map tiles require internet). Demo reports are synthetic and explicitly labeled. The dashboard uses a dark theme. NOTAM text stays in the current tab.
 
 ## Verify
 

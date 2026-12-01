@@ -30,9 +30,10 @@ test('source errors are visible',async()=>{
  expect(await screen.findByRole('alert')).toHaveTextContent('Could not resolve airport');
 });
 
-test('dark theme can be toggled and persisted',async()=>{
- localStorage.clear(); render(<App/>);
- await userEvent.click(screen.getByRole('button',{name:'Toggle dark theme'}));
- expect(document.documentElement.dataset.theme).toBe('dark');
- expect(localStorage.getItem('aerolytics-theme')).toBe('dark');
+test('demo uses the offline endpoint even when live lookup fails', async()=>{
+ fetch.mockImplementation((url)=>Promise.resolve(url==='/api/demo' ? {ok:true,json:async()=>demo} : {ok:false,json:async()=>({detail:'Could not resolve airport coordinates: KSFO, KSBA, KLAX'})}));
+ render(<App/>);
+ await userEvent.click(screen.getByRole('button',{name:/load demo/i}));
+ expect(await screen.findByText('DEMO DATA')).toBeInTheDocument();
+ expect(fetch.mock.calls[0][0]).toBe('/api/demo');
 });

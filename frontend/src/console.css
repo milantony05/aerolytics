@@ -1169,3 +1169,84 @@ html[data-theme="dark"] {
 [data-theme="dark"] .metrics span {
   color: #a9bad0;
 }
+
+:root{color-scheme:dark;background:#101827;color:#d8e2f1}
+html {
+  color-scheme: dark;
+  background: #101827;
+  color: #d8e2f1;
+}
+.workspace {
+  background: #101827;
+}
+.panel,
+.topbar,
+.map-panel,
+.metrics,
+.airport-strip button,
+.report-row {
+  background: #182438;
+  border-color: #30405a;
+  color: #d8e2f1;
+}
+input,
+textarea,
+.secondary,
+.icon-button {
+  background: #111c2e;
+  border-color: #3b4c65;
+  color: #d8e2f1;
+}
+.report-row.selected,
+.raw-report,
+.notam-result,
+.coverage-note {
+  background: #223148;
+  border-color: #3b4c65;
+  color: #c4d2e6;
+}
+.ai-panel {
+  background: linear-gradient(145deg, #182438, #223149);
+}
+.map-empty {
+  background: #182438df;
+  color: #e3ebf7;
+}
+.leaflet-tile-pane {
+  filter: brightness(0.65) saturate(0.45);
+}
+.input-hint,
+.muted,
+.source-state,
+.provenance,
+.reasons,
+.report-row p,
+.page-heading p,
+.ai-panel > p {
+  color: #a9bad0;
+}
+.field-label,
+.eyebrow,
+.metrics span {
+  color: #a9bad0;
+}
+/* Dark-only controls retain legible contrast. */
+.route-preview span,.product-select label{background:#223552;color:#dbe7f7;border-color:#3b5273}
+.product-select .checked{background:#203a65;color:#e5efff;border-color:#5d83c3}
+.badge.clear{background:#164d41;color:#c1f3df;border-color:#286f5b}
+.badge.significant{background:#59431d;color:#ffe0a4;border-color:#82622a}
+.badge.severe{background:#652d36;color:#ffd0d0;border-color:#91424f}
+.badge.unknown{background:#34445e;color:#dce6f5;border-color:#52627b}
+.observation-grid{border-color:#3b4c65;color:#b6c5da}
+.observation-grid strong,.observation-grid small{color:#e0ebf9}
+.report-row:hover{background:#223148}
+/* Dark-only controls retain legible contrast. */
+.route-preview span,.product-select label{background:#223552;color:#dbe7f7;border-color:#3b5273}
+.product-select .checked{background:#203a65;color:#e5efff;border-color:#5d83c3}
+.badge.clear{background:#164d41;color:#c1f3df;border-color:#286f5b}
+.badge.significant{background:#59431d;color:#ffe0a4;border-color:#82622a}
+.badge.severe{background:#652d36;color:#ffd0d0;border-color:#91424f}
+.badge.unknown{background:#34445e;color:#dce6f5;border-color:#52627b}
+.observation-grid{border-color:#3b4c65;color:#b6c5da}
+.observation-grid strong,.observation-grid small{color:#e0ebf9}
+.report-row:hover{background:#223148}

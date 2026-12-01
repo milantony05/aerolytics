@@ -99,13 +99,6 @@ function Notams() {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem("aerolytics-theme") || "light",
-  );
-  React.useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("aerolytics-theme", theme);
-  }, [theme]);
   const [route, setRoute] = useState("KSFO KSBA KLAX");
   const [products, setProducts] = useState(PRODUCTS);
   const [data, setData] = useState(null);
@@ -215,17 +208,9 @@ export default function App() {
         <a href="#notes" aria-label="NOTAM workspace">
           <FileText />
         </a>
-        <span className="rail-bottom">A / 02</span>
       </aside>
       <div className="workspace">
         <header className="topbar">
-          <button
-            className="secondary"
-            aria-label="Toggle dark theme"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          >
-            {theme === "dark" ? "Light mode" : "Dark mode"}
-          </button>
           <div className="wordmark">
             aerolytics<span>WEATHER INTELLIGENCE</span>
           </div>
