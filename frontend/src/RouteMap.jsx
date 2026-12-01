@@ -31,10 +31,13 @@ function Bounds({ points }) {
     if (points.length) map.fitBounds(points, { padding: [50, 50], maxZoom: 8 });
   }, [map, points]);
   useEffect(() => {
-    const observer = new ResizeObserver(() => map.invalidateSize());
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+      if (points.length) map.fitBounds(points, { padding: [50, 50], maxZoom: 8 });
+    });
     observer.observe(map.getContainer());
     return () => observer.disconnect();
-  }, [map]);
+  }, [map, points]);
   return null;
 }
 function RouteLine({ points }) {
