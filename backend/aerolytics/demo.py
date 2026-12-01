@@ -67,7 +67,7 @@ class DemoProvider:
 
 def demo_briefing():
     result = build_briefing(
-        ["VOHS", "VOBL", "VOCI"],
+        ["VOCI", "VOBL", "VOHS"],
         ["METAR", "TAF", "PIREP", "SIGMET"],
         DemoProvider(),
         DEMO_TIME,

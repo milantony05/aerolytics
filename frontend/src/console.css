@@ -1011,15 +1011,14 @@ p {
 .leaflet-marker-icon.plane-marker {
   display: grid;
   place-items: center;
-  color: #c2d2e3;
-  background: #23354a;
-  border: 1px solid #7e95ac;
-  border-radius: 50%;
+  color: #fff;
+  background: transparent;
   pointer-events: none;
 }
 .plane-marker svg {
-  width: 12px;
-  height: 12px;
+  width: 10px;
+  height: 10px;
+  filter: drop-shadow(0 0 1px #102033);
   transform: rotate(-90deg);
 }
 .primary-action:not(:disabled),

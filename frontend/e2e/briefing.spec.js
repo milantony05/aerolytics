@@ -7,7 +7,7 @@ test("desktop landing fits one screen and demo updates route", async ({
   await page.goto("/");
   await page.getByLabel("Route airports").fill("KJFK KBOS");
   await page.getByRole("button", { name: "Load demo" }).click();
-  await expect(page.getByLabel("Route airports")).toHaveValue("VOHS VOBL VOCI");
+  await expect(page.getByLabel("Route airports")).toHaveValue("VOCI VOBL VOHS");
   await expect(page.getByText("DEMO DATA")).toBeVisible();
   expect(
     await page.evaluate(

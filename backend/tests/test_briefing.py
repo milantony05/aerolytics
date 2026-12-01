@@ -64,7 +64,7 @@ def test_api_validation_and_demo():
     )
     demo = client.get("/api/demo").json()
     assert demo["mode"] == "demo"
-    assert demo["route"] == ["VOHS", "VOBL", "VOCI"]
+    assert demo["route"] == ["VOCI", "VOBL", "VOHS"]
     assert [stop["icao"] for stop in demo["waypoints"]] == demo["route"]
     assert all(stop["coords"] for stop in demo["waypoints"])
 

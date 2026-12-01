@@ -23,7 +23,7 @@ import {
 const RouteMap = lazy(() => import("./RouteMap.jsx"));
 const PRODUCTS = ["METAR", "TAF", "PIREP", "SIGMET"];
 const REPO = "https://github.com/milantony05/aerolytics";
-const demoRoute = "VOHS VOBL VOCI";
+const demoRoute = "VOCI VOBL VOHS";
 const utc = (value) =>
   value
     ? new Date(value).toLocaleString("en-GB", {
