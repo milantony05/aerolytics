@@ -24,6 +24,15 @@ class BriefingRequest(BaseModel):
     products: list[Literal["METAR", "TAF", "PIREP", "SIGMET"]] = Field(
         min_length=1, max_length=4
     )
+    departure_at: datetime | None = None
+    ground_speed_kt: int = Field(default=120, ge=60, le=600)
+
+    @field_validator("departure_at")
+    @classmethod
+    def departure_must_have_timezone(cls, value):
+        if value is not None and value.tzinfo is None:
+            raise ValueError("Departure time must include a timezone")
+        return value
 
     @field_validator("route")
     @classmethod
@@ -52,6 +61,8 @@ def briefing(request: BriefingRequest):
                 request.products,
                 WeatherProvider(client),
                 datetime.now(timezone.utc),
+                request.departure_at,
+                request.ground_speed_kt,
             )
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
@@ -108,6 +119,10 @@ def explain(request: ExplanationRequest):
         + json.dumps(request.question.strip())
         + "\nReports: "
         + json.dumps(facts)
+        + "\nEstimated waypoint arrivals and matched TAF periods: "
+        + json.dumps(evidence.get("flight", []))
+        + "\nETA assumes constant user-supplied ground speed and direct airport legs. "
+        "TAF describes airport conditions, not en-route weather."
     )
     try:
         with httpx.Client(timeout=20) as client:

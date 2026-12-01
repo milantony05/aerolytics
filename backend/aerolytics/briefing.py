@@ -8,6 +8,7 @@ from math import cos, radians
 
 from .geometry import distance_nm, near_route, polygon_hits_route, route_points
 from .weather import decode_metar
+from .flight import arrival_forecast
 
 SEVERITY = {"Severe": 0, "Significant": 1, "Unknown": 2, "Clear": 3}
 
@@ -114,6 +115,27 @@ def normalize(product, record, now):
             valid_from=begin.isoformat() if begin else None,
             valid_to=end.isoformat() if end else None,
         )
+        if product == "TAF":
+            periods = []
+            for period in record.get("fcsts") or []:
+                if not isinstance(period, dict):
+                    continue
+                beginning, ending = timestamp(period.get("timeFrom")), timestamp(period.get("timeTo"))
+                if not beginning or not ending:
+                    continue
+                visibility = period.get("visib")
+                try:
+                    visibility = float(str(visibility).rstrip("+"))
+                except (TypeError, ValueError):
+                    visibility = None
+                clouds = period.get("clouds") or []
+                ceilings = [c.get("base") for c in clouds if isinstance(c, dict) and c.get("cover") in ("BKN", "OVC", "VV") and isinstance(c.get("base"), (int, float))]
+                periods.append({"time_from": beginning.isoformat(), "time_to": ending.isoformat(),
+                    "change": period.get("fcstChange"), "probability": period.get("probability"),
+                    "wind_kt": period.get("wspd"), "gust_kt": period.get("wgst"),
+                    "visibility_sm": visibility, "ceiling_ft": min(ceilings) if ceilings else None,
+                    "weather": period.get("wxString") or ""})
+            result["forecast_periods"] = periods
         if product in ("TAF", "SIGMET"):
             result["freshness"] = (
                 "current" if begin and end and begin <= now < end else "unknown"
@@ -147,7 +169,7 @@ def normalize(product, record, now):
     return result
 
 
-def build_briefing(route, products, provider, now):
+def build_briefing(route, products, provider, now, departure_at=None, ground_speed_kt=120):
     stations = provider.fetch("stationinfo", {"ids": ",".join(dict.fromkeys(route))})
     lookup = {r.get("icaoId"): r for r in stations.reports if coordinates(r)}
     missing = [code for code in route if code not in lookup]
@@ -256,10 +278,15 @@ def build_briefing(route, products, provider, now):
                 "report_id": observation["id"] if observation else None,
             }
         )
+    departure_at = departure_at or now
+    flight = arrival_forecast(route, coords, ordered, departure_at, ground_speed_kt)
     return {
         "mode": "live",
         "generated_at": now.isoformat(),
         "route": route,
+        "departure_at": departure_at.isoformat(),
+        "ground_speed_kt": ground_speed_kt,
+        "flight": flight,
         "waypoints": waypoints,
         "corridor_nm": 50,
         "distance_nm": round(
