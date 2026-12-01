@@ -47,14 +47,14 @@ const planeIcon = divIcon({
   className: "plane-marker",
   html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M22 12c0-1-1-2-3-2h-4L7 3H4l4 7H5l-2-2H1l2 4-2 4h2l2-2h3l-4 7h3l8-7h4c2 0 3-1 3-2Z"/></svg>',
   iconSize: [22, 22],
-  iconAnchor: [32, 11],
+  iconAnchor: [11, 11],
 });
 
 export default function RouteMap({ data, onSelect, satellite = false }) {
   const points = useMemo(() => unwrap(data?.route_geometry || []), [data]);
   return (
     <MapContainer
-      center={[11.75, 77]}
+      center={[13.6, 77.6]}
       zoom={6}
       scrollWheelZoom={true}
       className="leaflet-map"

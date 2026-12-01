@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import RouteInput from "./RouteInput.jsx";
 import {
   Plane,
   Layers,
@@ -22,7 +23,7 @@ import {
 const RouteMap = lazy(() => import("./RouteMap.jsx"));
 const PRODUCTS = ["METAR", "TAF", "PIREP", "SIGMET"];
 const REPO = "https://github.com/milantony05/aerolytics";
-const demoRoute = "VOBL VOCL VOCI";
+const demoRoute = "VOHS VOBL VOCI";
 const utc = (value) =>
   value
     ? new Date(value).toLocaleString("en-GB", {
@@ -315,14 +316,13 @@ export default function App() {
             <div className="landing">
               <div className="hero-line">
                 <div>
-                  <h1>Weather along your route</h1>
+                  <h1>Route weather</h1>
                   <p>
                     Choose your airports to see current reports, forecasts, and
                     alerts in one briefing.
                   </p>
                 </div>
                 <div className="hero-stat">
-                  <span>FLIGHT BRIEFING / 01</span>
                   <strong>{data ? `${data.distance_nm} NM` : "50 NM"}</strong>
                   <small>{data ? "route distance" : "weather corridor"}</small>
                 </div>
@@ -338,23 +338,17 @@ export default function App() {
                   </div>
                   <label htmlFor="route">
                     Route airports{" "}
-                    <span title="Enter 2 to 10 ICAO airport codes in flight order, separated by spaces.">
+                    <span title="Search by city, airport name, or code. You can also enter ICAO codes separated by spaces.">
                       ⓘ
                     </span>
                   </label>
-                  <input
-                    id="route"
-                    aria-label="Route airports"
-                    className="route-input"
+                  <RouteInput
                     value={route}
-                    onChange={(e) => setRoute(e.target.value.toUpperCase())}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") load();
-                    }}
-                    placeholder={demoRoute}
-                    spellCheck={false}
+                    onChange={setRoute}
+                    onSubmit={load}
+                    placeholder="City, airport name, or code"
                   />
-                  <small>2–10 ICAO codes · in flight order</small>
+                  <small>Choose 2–10 airports in flight order</small>
                   <fieldset>
                     <legend>
                       Weather reports{" "}
@@ -725,7 +719,7 @@ export default function App() {
               <div className="notes-card">
                 <h2>Build a briefing</h2>
                 <p>
-                  Enter two to ten airport ICAO codes in flight order, choose
+                  Choose two to ten airports in flight order, choose
                   the weather products, then select Build briefing. Load demo
                   uses sample data.
                 </p>

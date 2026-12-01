@@ -37,6 +37,8 @@ Browser → same-origin `/api/briefings` → source adapters → normalization �
 
 The API accepts 2–10 ordered four-letter ICAO airports and selected METAR, TAF, PIREP and SIGMET products. Airport coordinates come from AWC station metadata. Requests use at most twelve geographic query boxes per product with four concurrent workers and ten-second upstream timeouts. Budget truncation and missing geometry are reported as partial coverage. Duplicate reports are removed and only the newest METAR/TAF for each station is retained.
 
+Airport suggestions use a bundled snapshot of scheduled airports from [OurAirports](https://ourairports.com/data/), with city names and IATA and ICAO codes. You can also enter ICAO codes directly.
+
 The briefing form asks only for route airports and weather products. If the user asks the assistant about an ETA, they can include a UTC departure time and assumed constant ground speed. The assistant receives great-circle distances between airport waypoints and relevant TAF evidence; it must ask for missing flight inputs instead of assuming them. This does not predict actual aircraft progress or weather along the entire route.
 
 Core modules under `backend/aerolytics` separate provider I/O, METAR interpretation, spherical geometry, briefing assembly, demo fixtures, and HTTP endpoints. Dependencies are injected into the briefing builder. No database, shared conversation history, or persistent server state is required. `backend/requirements.txt` is the only Python dependency list; the frontend uses `package.json` and its lockfile.

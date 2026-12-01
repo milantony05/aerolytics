@@ -11,16 +11,16 @@ class DemoProvider:
     def fetch(self, product, parameters):
         stations = [
             {
+                "icaoId": "VOHS",
+                "site": "Hyderabad Rajiv Gandhi International",
+                "lat": 17.241,
+                "lon": 78.429,
+            },
+            {
                 "icaoId": "VOBL",
                 "site": "Bengaluru Kempegowda International",
                 "lat": 13.198,
                 "lon": 77.706,
-            },
-            {
-                "icaoId": "VOCL",
-                "site": "Kozhikode Calicut International",
-                "lat": 11.138,
-                "lon": 75.951,
             },
             {
                 "icaoId": "VOCI",
@@ -33,8 +33,8 @@ class DemoProvider:
             return SourceResult("available", stations)
         if product == "metar":
             raw = [
-                "VOBL 301156Z 28012KT 9999 FEW020 25/16 Q1012",
-                "VOCL 301153Z 25018G22KT 6000 BR BKN008 27/24 Q1008",
+                "VOHS 301156Z 28012KT 9999 FEW020 25/16 Q1012",
+                "VOBL 301153Z 25018G22KT 6000 BR BKN008 27/24 Q1008",
                 "VOCI 301153Z 26025G35KT 3000 +TSRA BKN004 28/26 Q1005",
             ]
             return SourceResult(
@@ -50,7 +50,7 @@ class DemoProvider:
                 [
                     {
                         **stations[0],
-                        "rawTAF": "TAF VOBL 301120Z 3012/0118 28012KT 9999 FEW020 FM301800 29015KT 9999 SCT025",
+                        "rawTAF": "TAF VOHS 301120Z 3012/0118 28012KT 9999 FEW020 FM301800 29015KT 9999 SCT025",
                         "issueTime": DEMO_TIME.timestamp() - 2400,
                         "validTimeFrom": DEMO_TIME.timestamp(),
                         "validTimeTo": DEMO_TIME.timestamp() + 86400,
@@ -67,7 +67,7 @@ class DemoProvider:
 
 def demo_briefing():
     result = build_briefing(
-        ["VOBL", "VOCL", "VOCI"],
+        ["VOHS", "VOBL", "VOCI"],
         ["METAR", "TAF", "PIREP", "SIGMET"],
         DemoProvider(),
         DEMO_TIME,
