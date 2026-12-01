@@ -113,6 +113,34 @@ def test_valid_sigmet_is_filtered_to_route_and_expired_is_excluded():
     assert result["reports"][0]["raw"] == "ACTIVE"
 
 
+def test_live_sigmet_multipolygons_do_not_crash_briefing():
+    class MultiPolygon(FakeProvider):
+        def fetch(self, product, params):
+            if product != "sigmet":
+                return super().fetch(product, params)
+            return SourceResult("available", [{
+                "validTimeFrom": NOW.timestamp() - 60,
+                "validTimeTo": NOW.timestamp() + 60,
+                "geom": "AREAS",
+                "coords": [
+                    [{"lat": 0, "lon": 0}, {"lat": 0, "lon": 1}, {"lat": 1, "lon": 0}],
+                    [{"lat": 37, "lon": -123}, {"lat": 37, "lon": -121},
+                     {"lat": 39, "lon": -121}, {"lat": 39, "lon": -123}],
+                ],
+                "rawSigmet": "MULTI",
+            }, {
+                "validTimeFrom": NOW.timestamp() - 60,
+                "validTimeTo": NOW.timestamp() + 60,
+                "geom": "AREAS", "coords": None,
+                "rawSigmet": "INVALID",
+            }])
+
+    result = build_briefing(["KSFO", "KLAX"], ["SIGMET"], MultiPolygon(), NOW)
+    assert [report["raw"] for report in result["reports"]] == ["MULTI"]
+    assert result["products"]["SIGMET"]["status"] == "partial"
+    assert result["products"]["SIGMET"]["unlocated_reports"] == 1
+
+
 def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch):
     import aerolytics.app as module
     from aerolytics.demo import demo_briefing

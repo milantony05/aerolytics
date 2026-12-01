@@ -37,3 +37,22 @@ test('demo uses the offline endpoint even when live lookup fails', async()=>{
  expect(await screen.findByText('DEMO DATA')).toBeInTheDocument();
  expect(fetch.mock.calls[0][0]).toBe('/api/demo');
 });
+
+test('plain text server errors show a useful briefing message', async()=>{
+ fetch.mockResolvedValue({ok:false,status:500,headers:{get:()=> 'text/plain'},text:async()=> 'Internal Server Error'});
+ render(<App/>); await userEvent.click(screen.getByRole('button',{name:/build briefing/i}));
+ expect(await screen.findByRole('alert')).toHaveTextContent(/server could not build the briefing/i);
+});
+
+test('a live briefing enables a grounded Gemini question', async()=>{
+ const live={...demo,mode:'live'};
+ fetch.mockResolvedValueOnce({ok:true,headers:{get:()=> 'application/json'},json:async()=>live})
+   .mockResolvedValueOnce({ok:true,headers:{get:()=> 'application/json'},json:async()=>({text:'Wind is reported at KSFO [one].',generated_at:live.generated_at})});
+ render(<App/>); await userEvent.click(screen.getByRole('button',{name:/build briefing/i}));
+ await userEvent.type(await screen.findByRole('textbox',{name:/question about this briefing/i}),'What is the wind at KSFO?');
+ await userEvent.click(screen.getByRole('button',{name:/ask gemini/i}));
+ await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(2));
+ const body=JSON.parse(fetch.mock.calls[1][1].body);
+ expect(body.question).toBe('What is the wind at KSFO?');
+ expect(screen.getByText(/Wind is reported at KSFO/)).toBeInTheDocument();
+});
