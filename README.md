@@ -1,43 +1,47 @@
-# Aerolytics | Aviation Weather Briefing
+# Aerolytics — Your Weather Copilot
 
-Aerolytics combines airport observations, forecasts, pilot reports, and weather advisories into one route briefing. Every finding links back to the original report so you can see what triggered its severity category.
+**Aviation weather for the route you’re planning.** See airport observations, terminal forecasts, pilot reports, and active advisories in one briefing. Follow each finding back to its original report.
 
-**[Open the dashboard](https://aerolytics-weather-intelligence.vercel.app)** · **[Read the technical report](docs/project-report.md)**
+**[Open Aerolytics](https://aerolytics-weather-intelligence.vercel.app)** · [Technical report](docs/project-report.md)
 
-[Demo](#demo) · [Features](#features) · [Local setup](#local-setup) · [Architecture](#architecture) · [Testing](#testing) · [Deployment](#deployment) · [License](#license)
+[Dashboard tour](#dashboard-tour) · [Local setup](#local-setup) · [How it works](#how-it-works) · [API](#api) · [Testing](#testing) · [Deployment](#deployment)
 
-## Demo
+## Dashboard tour
 
-### 🗺️ Plan a route
+### 1. Build a briefing
 
-Select **Load demo** for Kochi → Bengaluru → Hyderabad. The sample uses synthetic weather and works without an API key. To build a live briefing, choose 2–10 airports in flight order, select the reports you want, and click **Build briefing**. Search for a city or airport name, use an IATA code such as `BLR`, or enter ICAO codes directly, such as `VOCI VOBL VOHS`.
+Choose **Load demo** to explore a synthetic briefing for **Kochi → Bengaluru → Hyderabad**. To see live weather, choose 2–10 airports in flight order and select **Build briefing**. Search by city, airport name, IATA code, or ICAO code. For example, try `Kochi`, `BLR`, or paste `VOCI VOBL VOHS`.
 
-![Aerolytics route planner with a map and airport weather categories for Kochi, Bengaluru, and Hyderabad](docs/screenshots/demo1.png)
+The map shows the route and airport pins, with street and satellite views. The airport weather strip summarizes the latest matched observation at each stop.
 
-### 🔎 Inspect the findings
+![Aerolytics planner with the Kochi to Hyderabad route, weather product controls, and airport severity badges](docs/screenshots/demo1.png)
 
-Open **Reports** to see why a finding was flagged and read its raw weather report. The **Sources** view shows which products returned results and where coverage was partial or unavailable. **Ask Aero** can explain a live briefing when Gemini is configured.
+### 2. Review weather and source evidence
 
-![Aerolytics Reports view showing a selected METAR and the Ask Aero explanation panel](docs/screenshots/demo2.png)
-
-*The Reports screenshot captures a past briefing. Conditions shown are historical.*
-
-## Features
-
-| Area | Capabilities |
+| Product | What it tells you |
 | --- | --- |
-| **Route planner** | Airport autocomplete by city, name, IATA, or ICAO. Street and satellite maps with airport pins and a 50 NM weather corridor. |
-| **Weather products** | METAR observations, TAF terminal forecasts, PIREPs, and active SIGMETs. |
-| **Weather evidence** | Prioritized findings, severity reasons, timestamps, freshness, source status, original report text, and JSON export. |
-| **Notes and explanations** | Paste and search your own NOTAM text in the current browser tab. Ask Aero answers from an available live snapshot. |
+| **METAR** | Observed airport weather, including wind, visibility, ceiling, and reported conditions when available. |
+| **TAF** | Forecast conditions for an airport during published time periods. |
+| **PIREP** | Weather reported by pilots near the route, where available. |
+| **SIGMET** | Active significant weather advisories with geometry that matches the route corridor. |
 
-Severity categories follow documented application rules, and missing observations appear as **Unknown**. Use official briefings and procedures for flight decisions. [Weather policy and limitations](docs/project-report.md#6-weather-interpretation-and-reliability)
+Open **Reports** to inspect severity reasons, timestamps, freshness, and the original coded report. Download the briefing as JSON from the same view. In **Sources**, check whether a product returned reports, had partial coverage, or was unavailable.
+
+### 3. Ask a question or add notes
+
+On a live briefing, use **Ask Aero** to ask a question such as *What weather needs attention along this route?* The optional assistant answers from the briefing already on screen. The **Notes** view lets you paste and search NOTAM text in your current tab.
+
+![Aerolytics report list with a selected METAR, original source evidence, and an Ask Aero response](docs/screenshots/demo2.png)
+
+*This screenshot shows a previously captured live briefing. Load a new briefing for current data.*
 
 ## Local setup
 
-Use **Python 3.13** and **Node.js 22.14+ on the 22.x line**, or a newer Node release supported by Vite. The commands below use Windows PowerShell.
+**Prerequisites:** Python 3.13 and Node.js 22.14+ on the 22.x line, or a newer release supported by Vite. The commands below use Windows PowerShell.
 
-**1. Start the API** from the repository root.
+### Start the API
+
+From the repository root:
 
 ```powershell
 py -3.13 -m venv .venv
@@ -45,7 +49,9 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn main:app --app-dir backend --port 8000
 ```
 
-**2. Start the dashboard** from the repository root in a second terminal.
+### Start the dashboard
+
+From the repository root in another terminal:
 
 ```powershell
 cd frontend
@@ -53,25 +59,61 @@ npm ci
 npm run dev
 ```
 
-**3. Open the dashboard.** Select **Load demo** for sample data. Map tiles require an internet connection. To enable Ask Aero, set `GEMINI_API_KEY` in the backend terminal before starting Uvicorn. [Open localhost:5173](http://localhost:5173)
+Open the dashboard and select **Load demo**. The demo needs no API key or live weather request. Map tiles require internet access. [Local dashboard](http://localhost:5173)
 
-## Architecture
+To enable Ask Aero, set `GEMINI_API_KEY` in the backend terminal before starting Uvicorn. Keep the key in the server environment.
 
-| Layer | Responsibility |
+## How it works
+
+1. **Resolve the route.** The browser submits ordered ICAO codes. FastAPI validates the request and resolves airport coordinates through the Aviation Weather Center.
+2. **Match the weather.** The backend checks point reports and valid SIGMET areas against a **50 NM horizontal corridor** along direct legs between airports.
+3. **Build the briefing.** The backend deduplicates findings, applies deterministic severity rules, and retains raw source text. Product coverage is reported separately, so a failed source can coexist with usable results from another source.
+4. **Explain the evidence.** When configured, Ask Aero submits a signed snapshot to the backend for verification. Gemini explains the available findings, while the dashboard uses the backend’s severity categories.
+
+| Location | Role |
 | --- | --- |
-| **React, Vite, and Leaflet** | Render the route, report list, source status, and optional chat panel. |
-| **FastAPI and Python** | Resolve station coordinates, fetch and normalize reports, match the route corridor, and apply severity rules. |
-| **Aviation Weather Center and OurAirports** | The Aviation Weather Center provides live weather and station metadata. A bundled OurAirports dataset powers autocomplete. |
-| **Optional Gemini** | Explains evidence from the signed live briefing snapshot. Weather severity is computed by the backend. |
+| [`frontend/`](frontend/) | React and Vite dashboard, Leaflet map, and airport search. |
+| [`backend/aerolytics/`](backend/aerolytics/) | FastAPI routes, weather provider, normalization, corridor geometry, and briefing logic. |
+| [`backend/tests/`](backend/tests/) and [`frontend/e2e/`](frontend/e2e/) | API and weather tests, plus browser workflows. |
+| [`vercel.json`](vercel.json) | Deployment and routing for the frontend and API. |
 
-[Aviation Weather Center API](https://aviationweather.gov/data/api/) · [OurAirports data](https://ourairports.com/data/) · [Architecture and API details](docs/project-report.md#5-architecture-and-data-flow)
+Airport autocomplete uses a bundled scheduled-airport catalog. Live reports and station metadata come from the Aviation Weather Center. [OurAirports data](https://ourairports.com/data/) · [Aviation Weather Center Data API](https://aviationweather.gov/data/api/)
+
+### Scope and limitations
+
+**Unknown** means the briefing lacks the data needed to assign a category. The route is an approximation formed by direct legs between airports. TAFs describe airport conditions, and SIGMET matching does not evaluate flight altitude or expected time at position. Notes accept user-supplied NOTAMs without fetching or validating them. Use official briefings and procedures for flight decisions. [Weather policy](docs/project-report.md#6-weather-interpretation-and-reliability) · [Limitations](docs/project-report.md#8-limitations-and-next-steps)
+
+## API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/health` | Check whether the API is running. |
+| `GET /api/demo` | Get the fixed synthetic briefing. |
+| `POST /api/briefings` | Build a live briefing from ordered ICAO airports and selected products. |
+| `POST /api/explain` | Ask a question about a live briefing when Gemini is configured. |
+
+Example request body for `POST /api/briefings`:
+
+```json
+{
+  "route": ["VOCI", "VOBL", "VOHS"],
+  "products": ["METAR", "TAF", "PIREP", "SIGMET"]
+}
+```
+
+[API and data flow details](docs/project-report.md#5-architecture-and-data-flow)
 
 ## Testing
 
-The project report records **47 backend tests**, **11 frontend component tests**, and **97.28% measured coverage** for weather and geometry with branch tracking enabled. Playwright covers the desktop demo, mobile navigation, and map marker alignment. [Verification details](docs/project-report.md#7-verification-and-deployment)
+| Area | What was verified |
+| --- | --- |
+| Backend | **47 tests** covering parser behavior, severity rules, geometry, source failures, and API responses. |
+| Frontend | **11 component tests** covering airport search, workflow interactions, and assistant behavior. |
+| Core coverage | **97.28%** across weather and geometry with branch tracking enabled. The gate is **90%** for those modules. |
+| Browser workflows | Playwright covers the desktop demo, mobile navigation, and map marker alignment. |
 
 <details>
-<summary>Run the test and build commands</summary>
+<summary>Run the checks locally</summary>
 
 From the repository root:
 
@@ -79,6 +121,7 @@ From the repository root:
 .\.venv\Scripts\python.exe -m pip install pytest==9.2.0 pytest-cov==7.1.0
 .\.venv\Scripts\python.exe -m pytest --cov
 cd frontend
+npm ci
 npm test
 npm run build
 npx playwright install chromium
@@ -87,10 +130,12 @@ npm run test:e2e
 
 </details>
 
+[CI workflow](.github/workflows/ci.yml) · [Verification details](docs/project-report.md#7-verification-and-deployment)
+
 ## Deployment
 
-Vercel serves the Vite dashboard at `/` and routes `/api/*` to FastAPI under the same domain. Set the project root to the repository root and add `GEMINI_API_KEY` to the server environment if enabling Ask Aero. Verify `/api/health`, `/api/demo`, and a live briefing on a preview deployment. [Vercel configuration](vercel.json) · [Deployment checks](docs/project-report.md#7-verification-and-deployment)
+Import the repository into Vercel with the project root set to the repository root. The configuration serves the Vite dashboard at `/` and routes `/api/*` to FastAPI. On a preview deployment, check the health and demo endpoints, a live briefing, and mobile navigation. Add `GEMINI_API_KEY` as a server environment variable if enabling Ask Aero. [Vercel configuration](vercel.json) · [Deployment checks](docs/project-report.md#7-verification-and-deployment)
 
 ## License
 
-Aerolytics is licensed under the MIT License. [License text](LICENSE)
+Aerolytics is released under the [MIT License](LICENSE).
