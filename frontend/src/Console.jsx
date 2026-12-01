@@ -17,6 +17,7 @@ import {
   AlertCircle,
   ExternalLink,
   Sparkles,
+  CircleHelp,
 } from "lucide-react";
 const RouteMap = lazy(() => import("./RouteMap.jsx"));
 const PRODUCTS = ["METAR", "TAF", "PIREP", "SIGMET"];
@@ -39,6 +40,19 @@ const label = (status) =>
     partial: "Partial coverage",
     unavailable: "Source unavailable",
   })[status] || "Not requested";
+
+function assistantText(value) {
+  return value
+    .replace(/^\s*[-*]\s+/gm, "• ")
+    .split(/(\*\*[^*]+\*\*)/g)
+    .map((part, index) =>
+      part.startsWith("**") && part.endsWith("**") ? (
+        <strong key={index}>{part.slice(2, -2)}</strong>
+      ) : (
+        part
+      ),
+    );
+}
 
 async function readResponse(response, fallback) {
   if (
@@ -183,6 +197,7 @@ export default function App() {
           ground_speed_kt: data.ground_speed_kt,
           question: text,
           history: messages.slice(-6),
+          snapshot: data.signature ? data : undefined,
         }),
       });
       const answer = await readResponse(
@@ -218,6 +233,7 @@ export default function App() {
     ["reports", Layers, "Reports view"],
     ["sources", Radio, "Sources view"],
     ["notes", FileText, "Notes view"],
+    ["help", CircleHelp, "Help view"],
   ];
   return (
     <div className={`shell ${expanded ? "nav-expanded" : ""}`}>
@@ -270,17 +286,10 @@ export default function App() {
             <div className="landing">
               <div className="hero-line">
                 <div>
-                  <div className="section-kicker">
-                    A CLEARER VIEW OF THE SKIES <span className="kicker-line" />
-                  </div>
-                  <h1>
-                    Know the route.
-                    <br />
-                    <em>Read the weather.</em>
-                  </h1>
+                  <h1>Weather along your route</h1>
                   <p>
-                    Read current airport weather and route alerts in one clear
-                    briefing.
+                    Choose your airports to see current reports, forecasts, and
+                    alerts in one briefing.
                   </p>
                 </div>
                 <div className="hero-stat">
@@ -659,14 +668,50 @@ export default function App() {
               <Notes />
             </div>
           )}
+          {view === "help" && (
+            <div className="subpage">
+              <div className="subpage-head">
+                <div>
+                  <span className="section-kicker">ABOUT AEROLYTICS</span>
+                  <h1>How to use this dashboard</h1>
+                  <p>
+                    Understand the weather evidence for a route without decoding
+                    each report yourself.
+                  </p>
+                </div>
+              </div>
+              <div className="notes-card">
+                <h2>Build a briefing</h2>
+                <p>
+                  Enter two to ten airport ICAO codes in flight order, choose
+                  the weather products, then select Build briefing. Load demo
+                  uses sample data.
+                </p>
+                <h2>Read the result</h2>
+                <p>
+                  The map shows the route and nearby findings. Reports explains
+                  each category and shows the original text. Sources shows
+                  unavailable or partial coverage. Notes holds your own NOTAM
+                  text in this tab.
+                </p>
+                <h2>Ask Aero</h2>
+                <p>
+                  Ask about available route weather or airport forecasts. Aero
+                  uses the briefing as evidence; missing data remains unknown.
+                  Its answers do not replace official reports.
+                </p>
+                <a href={REPO} target="_blank" rel="noreferrer">
+                  View the Aerolytics source on GitHub{" "}
+                  <ExternalLink size={14} />
+                </a>
+              </div>
+            </div>
+          )}
           <footer className="footer">
             AEROLYTICS{" "}
             <span>
               Weather briefing · Current snapshot and airport forecasts
             </span>
-            <a href={REPO} target="_blank" rel="noreferrer">
-              GitHub repository <ExternalLink size={14} />
-            </a>
           </footer>
         </main>
       </div>
@@ -678,7 +723,7 @@ export default function App() {
                 <Sparkles size={18} />
               </div>
               <div>
-                <strong>Ask Aerolytics</strong>
+                <strong>Ask Aero</strong>
                 <small>Route and forecast assistant</small>
               </div>
               <button
@@ -693,8 +738,8 @@ export default function App() {
               <div className="chat-welcome">
                 <strong>What would you like to know?</strong>
                 <p>
-                  Ask about a report, your ETA, or the TAF period near arrival.
-                  Answers cite the briefing evidence.
+                  Ask about the weather along your route or at an airport. Aero
+                  uses the available briefing evidence.
                 </p>
               </div>
               {data?.mode === "live" && messages.length === 0 && (
@@ -716,7 +761,7 @@ export default function App() {
               )}
               {messages.map((m, i) => (
                 <div className={`chat-bubble ${m.role}`} key={i}>
-                  {m.text}
+                  {m.role === "assistant" ? assistantText(m.text) : m.text}
                 </div>
               ))}
               {asking && (
@@ -758,7 +803,7 @@ export default function App() {
                 {data?.mode === "demo"
                   ? "Demo data is synthetic. Build a live briefing to ask questions."
                   : data
-                    ? "For an ETA, include departure time (UTC) and ground speed."
+                    ? "Answers use available reports; missing coverage is stated clearly."
                     : "Build a live briefing to enable the assistant."}
               </small>
             </div>
@@ -777,7 +822,7 @@ export default function App() {
           onClick={() => setChatOpen(!chatOpen)}
         >
           {chatOpen ? <X size={22} /> : <MessageCircle size={23} />}
-          <span>{chatOpen ? "Close" : "Ask Gemini"}</span>
+          <span>{chatOpen ? "Close" : "Ask Aero"}</span>
         </button>
       </div>
     </div>

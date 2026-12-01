@@ -192,7 +192,7 @@ p {
   display: flex;
   justify-content: space-between;
   align-items: end;
-  padding: 27px 0 22px;
+  padding: 16px 0 14px;
   gap: 18px;
 }
 .section-kicker {
@@ -211,10 +211,10 @@ p {
 }
 .hero-line h1 {
   font:
-    800 clamp(28px, 2.8vw, 42px)/1.12 Manrope,
+    800 clamp(22px, 2.2vw, 30px)/1.12 Manrope,
     sans-serif;
   letter-spacing: -0.045em;
-  margin: 11px 0;
+  margin: 0 0 4px;
 }
 .hero-line h1 em {
   color: #86afff;
@@ -342,19 +342,19 @@ p {
   margin-bottom: 8px;
 }
 .product-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
 }
 .product-chips label {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
   border: 1px solid #40536d;
   border-radius: 8px;
-  padding: 7px 8px;
+  padding: 6px 3px;
   color: #a8b9d1;
-  font-size: 10px;
+  font-size: 9px;
   cursor: pointer;
 }
 .product-chips label.on {
@@ -364,6 +364,9 @@ p {
 }
 .product-chips input {
   accent-color: #6592f0;
+  width: 14px;
+  height: 14px;
+  margin: 0;
 }
 .planner-actions {
   display: flex;
@@ -918,9 +921,17 @@ p {
   background: #4169bf;
 }
 .chat-bubble.assistant {
+  white-space: pre-wrap;
   align-self: start;
   background: #273a55;
   color: #dbe8fb;
+}
+.notes-card a {
+  color: #91b6ff;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: underline;
 }
 .chat-compose {
   padding: 13px;
