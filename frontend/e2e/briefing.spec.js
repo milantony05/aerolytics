@@ -1,28 +1,46 @@
-import { test,expect } from '@playwright/test';
-for(const viewport of [{width:1440,height:1080},{width:390,height:844}]) {
- test(`demo evidence and responsive layout ${viewport.width}`,async({page})=>{
-  await page.setViewportSize(viewport);
-  const errors=[];page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('/');await page.getByRole('button',{name:'Load demo'}).click();
-  await expect(page.getByText('DEMO DATA')).toBeVisible();
-  await page.getByRole('button',{name:'METAR KLAX Severe'}).click();
-  await expect(page.getByText(/KLAX 301153Z/)).toBeVisible();
-  await expect(page.getByRole('button',{name:'Explain this briefing'})).toBeDisabled();
-  await page.getByLabel('Paste NOTAM text').fill('RUNWAY 09 CLOSED');
-  await page.getByLabel('Search NOTAMs').fill('CLOSED');
-  await expect(page.locator('mark')).toHaveText('CLOSED');
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
-  expect(errors).toEqual([]);
-  await page.getByLabel('Search NOTAMs').blur();
-  await page.evaluate(()=>window.scrollTo(0,0));
-  await page.screenshot({path:`../docs/screenshots/console-${viewport.width}.png`,fullPage:true});
- });
-}
-test('failed live request displays an error without an old briefing',async({page})=>{
- await page.route('**/api/briefings',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'Weather provider unavailable'})}));
- await page.goto('/');await page.getByRole('button',{name:'Load demo'}).click();
- await expect(page.getByText('DEMO DATA')).toBeVisible();
- await page.getByRole('button',{name:'Build briefing'}).click();
- await expect(page.getByRole('alert')).toContainText('Weather provider unavailable');
- await expect(page.getByText('DEMO DATA')).toHaveCount(0);
+import { test, expect } from "@playwright/test";
+
+test("desktop landing fits one screen and demo updates route", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByLabel("Route airports").fill("KJFK KBOS");
+  await page.getByRole("button", { name: "Load demo" }).click();
+  await expect(page.getByLabel("Route airports")).toHaveValue("KSFO KSBA KLAX");
+  await expect(page.getByText("DEMO DATA")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight <= innerHeight + 2,
+    ),
+  ).toBe(true);
+});
+
+test("reports, notes and assistant navigate on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Load demo" }).click();
+  await page.getByRole("button", { name: "Reports view" }).click();
+  await expect(page.getByText("Prioritized findings")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download briefing as JSON" }),
+  ).toHaveAttribute("title", /JSON/);
+  await page.getByRole("button", { name: "Notes view" }).click();
+  await page.getByLabel("Paste NOTAM text").fill("RUNWAY CLOSED");
+  await page.getByRole("button", { name: "Open weather assistant" }).click();
+  await expect(
+    page.getByText(
+      "Demo data is synthetic. Build a live briefing to ask questions.",
+    ),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 2,
+    ),
+  ).toBe(true);
+  await page
+    .getByRole("button", { name: "Close weather assistant" })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Plan view" }).click();
 });

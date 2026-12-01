@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { divIcon } from "leaflet";
 import {
   MapContainer,
   TileLayer,
   Polyline,
   CircleMarker,
   Popup,
+  Marker,
   useMap,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -30,7 +32,39 @@ function Bounds({ points }) {
   }, [map, points]);
   return null;
 }
-export default function RouteMap({ data, onSelect }) {
+function AnimatedPlane({ points }) {
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    if (points.length < 2) return;
+    const timer = setInterval(
+      () => setProgress((value) => (value + 0.003) % 1),
+      70,
+    );
+    return () => clearInterval(timer);
+  }, [points.length]);
+  if (points.length < 2) return null;
+  const position = progress * (points.length - 1),
+    index = Math.min(Math.floor(position), points.length - 2),
+    fraction = position - index;
+  const lat =
+    points[index][0] + (points[index + 1][0] - points[index][0]) * fraction;
+  const lon =
+    points[index][1] + (points[index + 1][1] - points[index][1]) * fraction;
+  const marker = divIcon({
+    className: "",
+    html: '<span class="plane-marker" aria-hidden="true">✈</span>',
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+  });
+  return (
+    <Marker position={[lat, lon]} icon={marker}>
+      <Popup>
+        Illustrative flight path animation · not live aircraft position
+      </Popup>
+    </Marker>
+  );
+}
+export default function RouteMap({ data, onSelect, satellite = false }) {
   const points = unwrap(data?.route_geometry || []);
   return (
     <MapContainer
@@ -40,16 +74,31 @@ export default function RouteMap({ data, onSelect }) {
       className="leaflet-map"
     >
       <TileLayer
-        attribution="&copy; OpenStreetMap contributors"
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        key={satellite ? "satellite" : "street"}
+        attribution={
+          satellite
+            ? "Tiles &copy; Esri, Maxar, Earthstar Geographics"
+            : "&copy; OpenStreetMap contributors"
+        }
+        url={
+          satellite
+            ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+            : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        }
       />
       {points.length > 0 && (
         <>
           <Polyline
             positions={points}
-            pathOptions={{ color: "#3467b2", weight: 2, dashArray: "5 6" }}
+            pathOptions={{
+              color: "#7ab2ff",
+              weight: 4,
+              dashArray: "12 10",
+              className: "route-line-animated",
+            }}
           />
           <Bounds points={points} />
+          <AnimatedPlane points={points} />
         </>
       )}
       {data?.waypoints
