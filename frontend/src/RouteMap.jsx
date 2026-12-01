@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { divIcon } from "leaflet";
 import {
   MapContainer,
@@ -30,26 +30,46 @@ function Bounds({ points }) {
   useEffect(() => {
     if (points.length) map.fitBounds(points, { padding: [50, 50], maxZoom: 8 });
   }, [map, points]);
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
   return null;
 }
-function AnimatedPlane({ points }) {
-  const [progress, setProgress] = useState(0);
+function RouteLine({ points }) {
+  const line = useRef(null);
   useEffect(() => {
-    if (points.length < 2) return;
-    const timer = setInterval(
-      () => setProgress((value) => (value + 0.003) % 1),
-      70,
-    );
-    return () => clearInterval(timer);
-  }, [points.length]);
+    const path = line.current?.getElement();
+    if (!path || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    const length = path.getTotalLength();
+    path.style.strokeDasharray = String(length);
+    path.style.strokeDashoffset = String(length);
+    const frame = requestAnimationFrame(() => {
+      path.style.transition = "stroke-dashoffset 650ms ease-out";
+      path.style.strokeDashoffset = "0";
+    });
+    const cleanup = setTimeout(() => {
+      path.style.transition = "";
+      path.style.strokeDasharray = "";
+      path.style.strokeDashoffset = "";
+    }, 700);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(cleanup);
+    };
+  }, [points]);
+  return (
+    <Polyline
+      ref={line}
+      positions={points}
+      pathOptions={{ color: "#7ab2ff", weight: 4 }}
+    />
+  );
+}
+function PlaneMarker({ points }) {
   if (points.length < 2) return null;
-  const position = progress * (points.length - 1),
-    index = Math.min(Math.floor(position), points.length - 2),
-    fraction = position - index;
-  const lat =
-    points[index][0] + (points[index + 1][0] - points[index][0]) * fraction;
-  const lon =
-    points[index][1] + (points[index + 1][1] - points[index][1]) * fraction;
   const marker = divIcon({
     className: "",
     html: '<span class="plane-marker" aria-hidden="true">✈</span>',
@@ -57,9 +77,9 @@ function AnimatedPlane({ points }) {
     iconAnchor: [15, 15],
   });
   return (
-    <Marker position={[lat, lon]} icon={marker}>
+    <Marker position={points.at(-1)} icon={marker}>
       <Popup>
-        Illustrative flight path animation · not live aircraft position
+        Destination · illustrative route, not live aircraft position
       </Popup>
     </Marker>
   );
@@ -70,7 +90,7 @@ export default function RouteMap({ data, onSelect, satellite = false }) {
     <MapContainer
       center={[36, -121]}
       zoom={5}
-      scrollWheelZoom={false}
+      scrollWheelZoom={true}
       className="leaflet-map"
     >
       <TileLayer
@@ -88,17 +108,9 @@ export default function RouteMap({ data, onSelect, satellite = false }) {
       />
       {points.length > 0 && (
         <>
-          <Polyline
-            positions={points}
-            pathOptions={{
-              color: "#7ab2ff",
-              weight: 4,
-              dashArray: "12 10",
-              className: "route-line-animated",
-            }}
-          />
+          <RouteLine key={data.generated_at} points={points} />
           <Bounds points={points} />
-          <AnimatedPlane points={points} />
+          <PlaneMarker points={points} />
         </>
       )}
       {data?.waypoints

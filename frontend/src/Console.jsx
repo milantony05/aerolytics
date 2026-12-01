@@ -4,8 +4,6 @@ import {
   Layers,
   Radio,
   FileText,
-  PanelLeftClose,
-  PanelLeftOpen,
   ArrowRight,
   Download,
   Search,
@@ -114,10 +112,6 @@ export default function App() {
   const [expanded, setExpanded] = useState(false);
   const [route, setRoute] = useState(demoRoute);
   const [products, setProducts] = useState(PRODUCTS);
-  const [departure, setDeparture] = useState(() =>
-    new Date().toISOString().slice(0, 16),
-  );
-  const [speed, setSpeed] = useState("120");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -135,8 +129,6 @@ export default function App() {
       .toUpperCase()
       .split(/[\s,]+/),
     products,
-    departure_at: new Date(`${departure}Z`).toISOString(),
-    ground_speed_kt: Number(speed),
   });
   async function load(isDemo = false) {
     setLoading(true);
@@ -159,15 +151,13 @@ export default function App() {
         response,
         response.status >= 500
           ? "The server could not build the briefing. Try again or load the demo."
-          : "Check the airports, UTC departure time, speed, and products.",
+          : "Check the airports and selected weather reports.",
       );
       setData(result);
       setSelected(result.reports?.[0] || null);
       setView("plan");
       if (isDemo) {
         setRoute(result.route.join(" "));
-        setSpeed(String(result.ground_speed_kt || 120));
-        setDeparture(result.departure_at.slice(0, 16));
         setProducts(Object.keys(result.products));
       }
     } catch (cause) {
@@ -219,7 +209,6 @@ export default function App() {
     a.click();
     URL.revokeObjectURL(url);
   }
-  const arrival = data?.flight?.at(-1);
   const filtered =
     data?.reports?.filter(
       (r) => productFilter === "All" || r.product === productFilter,
@@ -233,23 +222,16 @@ export default function App() {
   return (
     <div className={`shell ${expanded ? "nav-expanded" : ""}`}>
       <aside className="side-nav" aria-label="Main navigation">
-        <div className="nav-brand">
-          <span className="brand-mark">
-            <Plane size={22} />
-          </span>
-          {expanded && <strong>Aerolytics</strong>}
-        </div>
         <button
-          className="nav-toggle"
+          className="nav-brand"
           title={expanded ? "Collapse menu" : "Expand menu"}
           aria-label={expanded ? "Collapse menu" : "Expand menu"}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? (
-            <PanelLeftClose size={20} />
-          ) : (
-            <PanelLeftOpen size={20} />
-          )}
+          <span className="brand-mark">
+            <Plane size={22} />
+          </span>
+          {expanded && <strong>Aerolytics</strong>}
         </button>
         <div className="nav-items">
           {nav.map(([key, Icon, name]) => (
@@ -265,12 +247,12 @@ export default function App() {
             </button>
           ))}
         </div>
-        <div className="nav-bottom">{expanded ? "FLIGHT WEATHER" : "AW"}</div>
+        <div className="nav-bottom">{expanded ? "AEROLYTICS" : ""}</div>
       </aside>
       <div className="surface">
         <header className="header">
           <div>
-            <span className="header-logo">AEROLYTICS</span>
+            <span className="header-logo">aerolytics</span>
             <span className="header-divider" />
             <span className="header-sub">WEATHER INTELLIGENCE</span>
           </div>
@@ -297,8 +279,8 @@ export default function App() {
                     <em>Read the weather.</em>
                   </h1>
                   <p>
-                    Build a weather briefing from airport reports, then see what
-                    the forecast says near your estimated arrival.
+                    Read current airport weather and route alerts in one clear
+                    briefing.
                   </p>
                 </div>
                 <div className="hero-stat">
@@ -332,32 +314,6 @@ export default function App() {
                     spellCheck={false}
                   />
                   <small>2–10 ICAO codes · in flight order</small>
-                  <div className="two-fields">
-                    <div>
-                      <label htmlFor="departure">Departure time (UTC)</label>
-                      <input
-                        id="departure"
-                        type="datetime-local"
-                        value={departure}
-                        onChange={(e) => setDeparture(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="speed">Ground speed in knots</label>
-                      <input
-                        id="speed"
-                        type="number"
-                        min="60"
-                        max="600"
-                        value={speed}
-                        onChange={(e) => setSpeed(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <p className="assumption">
-                    ETA assumes direct legs and a constant ground speed. Set
-                    your own speed and departure time.
-                  </p>
                   <fieldset>
                     <legend>
                       Weather reports{" "}
@@ -522,40 +478,32 @@ export default function App() {
               </div>
               <div className="arrival-ribbon">
                 <div className="ribbon-intro">
-                  <span className="section-kicker">03 / ARRIVAL OUTLOOK</span>
+                  <span className="section-kicker">03 / AIRPORT WEATHER</span>
                   <strong>
                     {data ? "At each airport" : "The next part of the story"}
                   </strong>
                   <small>
                     {data
-                      ? "Estimated times · published TAF periods"
+                      ? "Current reports · select Reports for details"
                       : "Your route summary will appear here"}
                   </small>
                 </div>
-                {data?.flight?.map((stop, i) => (
+                {data?.waypoints?.map((stop, i) => (
                   <div
                     className="arrival-stop"
                     key={`${stop.icao}-${i}`}
-                    title={
-                      stop.forecast
-                        ? `${stop.forecast_status}. Weather code: ${stop.forecast.weather || "none reported"}. Ceiling: ${stop.forecast.ceiling_ft ?? "unknown"} ft. Source report: ${stop.forecast.report_id}`
-                        : stop.forecast_status
-                    }
+                    title={`${stop.icao}: ${stop.category || "Unknown"}. See Reports for source evidence.`}
                   >
                     <span>
                       {i === 0
                         ? "DEPARTURE"
-                        : i === data.flight.length - 1
+                        : i === data.waypoints.length - 1
                           ? "DESTINATION"
                           : "WAYPOINT"}
                     </span>
                     <strong>{stop.icao}</strong>
-                    <small>{utc(stop.eta)}</small>
-                    <em>
-                      {stop.forecast
-                        ? `${stop.forecast.visibility_sm ?? "—"} SM visibility · ${stop.forecast.wind_kt ?? "—"} kt wind`
-                        : "Forecast unavailable"}
-                    </em>
+                    <small>{stop.name || "Airport"}</small>
+                    <em>{stop.category || "Unknown"}</em>
                   </div>
                 ))}
               </div>
@@ -692,9 +640,7 @@ export default function App() {
               <div className="source-note">
                 <AlertCircle size={18} />
                 TAFs describe conditions near an airport, not weather along the
-                full route. ETAs use your speed and departure time; actual
-                arrival may differ. PIREPs primarily cover the US and North
-                Atlantic.
+                full route. PIREPs primarily cover the US and North Atlantic.
               </div>
             </div>
           )}
@@ -754,8 +700,8 @@ export default function App() {
               {data?.mode === "live" && messages.length === 0 && (
                 <div className="chat-suggestions">
                   {[
-                    "When do we reach the destination?",
-                    "What does the destination TAF say at arrival?",
+                    "How is the weather along this route?",
+                    "What does the destination forecast say?",
                     "Which reports need attention?",
                   ].map((prompt) => (
                     <button
@@ -812,7 +758,7 @@ export default function App() {
                 {data?.mode === "demo"
                   ? "Demo data is synthetic. Build a live briefing to ask questions."
                   : data
-                    ? "Estimated arrivals use your flight settings."
+                    ? "For an ETA, include departure time (UTC) and ground speed."
                     : "Build a live briefing to enable the assistant."}
               </small>
             </div>
