@@ -14,6 +14,8 @@ SEVERITY = {"Severe": 0, "Significant": 1, "Unknown": 2, "Clear": 3}
 
 def coordinates(record):
     """Return valid coordinates, including legitimate zero values."""
+    if not isinstance(record, dict):
+        return None
     lat, lon = record.get("lat"), record.get("lon")
     if (
         isinstance(lat, (int, float))
@@ -23,6 +25,22 @@ def coordinates(record):
     ):
         return (lat, lon)
     return None
+
+
+def sigmet_polygons(record):
+    """AWC uses AREA for one ring and AREAS for a list of rings."""
+    raw = record.get("coords")
+    if not isinstance(raw, list) or not raw:
+        return []
+    rings = [raw] if isinstance(raw[0], dict) else raw
+    polygons = []
+    for ring in rings:
+        if not isinstance(ring, list) or len(ring) < 3:
+            continue
+        polygon = [coordinates(point) for point in ring]
+        if all(point is not None for point in polygon):
+            polygons.append(polygon)
+    return polygons
 
 
 def timestamp(value):
@@ -175,17 +193,12 @@ def build_briefing(route, products, provider, now):
                         timestamp(record.get("validTimeFrom")),
                         timestamp(record.get("validTimeTo")),
                     )
-                    polygon = [coordinates(p) for p in record.get("coords", [])]
-                    if (
-                        not begin
-                        or not end
-                        or len(polygon) < 3
-                        or any(p is None for p in polygon)
-                    ):
+                    polygons = sigmet_polygons(record)
+                    if not begin or not end or not polygons:
                         unlocated += 1
                         continue
-                    relevant = begin <= now < end and polygon_hits_route(
-                        polygon, coords
+                    relevant = begin <= now < end and any(
+                        polygon_hits_route(polygon, coords) for polygon in polygons
                     )
                 else:
                     point = coordinates(record)

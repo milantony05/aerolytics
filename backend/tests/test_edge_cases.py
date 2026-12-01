@@ -151,6 +151,8 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
     original = [r["category"] for r in evidence["reports"]]
 
     class Client:
+        prompt = ""
+
         def __init__(self, *args, **kwargs):
             pass
 
@@ -161,6 +163,7 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
             pass
 
         def post(self, *args, **kwargs):
+            Client.prompt = kwargs["json"]["contents"][0]["parts"][0]["text"]
             return httpx.Response(
                 200,
                 json={
@@ -174,9 +177,12 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
     client = TestClient(app)
     monkeypatch.setattr(module.httpx, "Client", Client)
     response = client.post(
-        "/api/explain", json={"route": ["KSFO", "KLAX"], "products": ["METAR"]}
+        "/api/explain", json={"route": ["KSFO", "KLAX"], "products": ["METAR"],
+                              "question": "What is the wind at KSFO?"}
     )
     assert response.status_code == 200
+    assert "What is the wind at KSFO?" in Client.prompt
+    assert "wind_kt" in Client.prompt
     assert [r["category"] for r in evidence["reports"]] == original
 
     def fail(*args, **kwargs):

@@ -830,6 +830,16 @@ fieldset {
 .ai-panel .input-hint {
   font-size: 10px;
 }
+.ai-question {
+  margin-top: 20px;
+}
+.ai-question input {
+  width: 100%;
+  margin-top: 8px;
+}
+.ai-question .secondary {
+  margin-top: 10px;
+}
 .ai-decoration {
   display: flex;
   align-items: center;

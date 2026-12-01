@@ -19,6 +19,22 @@ import {
 } from "lucide-react";
 const RouteMap = lazy(() => import("./RouteMap.jsx"));
 const PRODUCTS = ["METAR", "TAF", "PIREP", "SIGMET"];
+async function readApiResponse(response, fallback) {
+  const contentType = response.headers?.get?.("content-type");
+  if (contentType && !contentType.includes("application/json")) {
+    throw new Error(fallback);
+  }
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error(fallback);
+  }
+  if (!response.ok) {
+    throw new Error(typeof result.detail === "string" ? result.detail : fallback);
+  }
+  return result;
+}
 const time = (value) =>
   value
     ? new Date(value).toLocaleString("en-GB", {
@@ -107,6 +123,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [explanation, setExplanation] = useState("");
+  const [question, setQuestion] = useState("");
   const [explaining, setExplaining] = useState(false);
   const active = useRef(null);
   async function load(demo = false) {
@@ -137,13 +154,12 @@ export default function App() {
               signal: controller.signal,
             },
       );
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(
-          typeof result.detail === "string"
-            ? result.detail
-            : "Use 2–10 distinct consecutive ICAO airports and select at least one product.",
-        );
+      const result = await readApiResponse(
+        response,
+        response.status >= 500
+          ? "The server could not build the briefing. Try again or load the demo."
+          : "Use 2–10 distinct consecutive ICAO airports and select at least one product.",
+      );
       setData(result);
       setSelected(result.reports[0] || null);
       setFilter("All");
@@ -153,7 +169,7 @@ export default function App() {
       if (active.current === controller) setLoading(false);
     }
   }
-  async function explain() {
+  async function explain(askedQuestion = "") {
     setExplaining(true);
     setExplanation("");
     try {
@@ -163,11 +179,13 @@ export default function App() {
         body: JSON.stringify({
           route: data.route,
           products: Object.keys(data.products),
+          question: askedQuestion,
         }),
       });
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.detail || "Explanation unavailable");
+      const result = await readApiResponse(
+        response,
+        "The explanation service is unavailable. Try again later.",
+      );
       setExplanation(
         result.text + "\n\nSource snapshot: " + time(result.generated_at),
       );
@@ -649,14 +667,36 @@ export default function App() {
               <button
                 className="secondary"
                 disabled={!data || data.mode === "demo" || explaining}
-                onClick={explain}
+                onClick={() => explain()}
               >
                 <Sparkles size={16} />
                 {explaining ? "Writing explanation…" : "Explain this briefing"}
               </button>
+              {data?.mode === "live" && (
+                <div className="ai-question">
+                  <label className="field-label" htmlFor="briefing-question">
+                    Question about this briefing
+                  </label>
+                  <input
+                    id="briefing-question"
+                    value={question}
+                    onChange={(event) => setQuestion(event.target.value)}
+                    maxLength={300}
+                    placeholder="What does the report say about visibility?"
+                  />
+                  <button
+                    className="secondary"
+                    disabled={explaining || !question.trim()}
+                    onClick={() => explain(question)}
+                  >
+                    <Sparkles size={16} /> Ask Gemini
+                  </button>
+                </div>
+              )}
               <p className="input-hint">
-                Available for live briefings when the server has a Gemini key.
-                Re-fetches sources; its snapshot may be newer.
+                Ask about sourced weather reports in a live briefing. The server
+                needs a Gemini key and re-fetches sources; its snapshot may be
+                newer.
               </p>
               {explanation && (
                 <div className="explanation" aria-live="polite">
