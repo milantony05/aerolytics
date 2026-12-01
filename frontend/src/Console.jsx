@@ -196,7 +196,10 @@ export default function App() {
           departure_at: data.departure_at,
           ground_speed_kt: data.ground_speed_kt,
           question: text,
-          history: messages.slice(-6),
+          history: messages.slice(-6).map((turn) => ({
+            role: turn.role,
+            text: turn.text.slice(0, 500),
+          })),
           snapshot_token: data.snapshot_token || undefined,
         }),
       });
