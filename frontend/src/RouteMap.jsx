@@ -6,7 +6,9 @@ import {
   Polyline,
   CircleMarker,
   Popup,
+  Tooltip,
   Marker,
+  Pane,
   useMap,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -45,15 +47,15 @@ const planeIcon = divIcon({
   className: "plane-marker",
   html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M22 12c0-1-1-2-3-2h-4L7 3H4l4 7H5l-2-2H1l2 4-2 4h2l2-2h3l-4 7h3l8-7h4c2 0 3-1 3-2Z"/></svg>',
   iconSize: [22, 22],
-  iconAnchor: [11, 11],
+  iconAnchor: [32, 11],
 });
 
 export default function RouteMap({ data, onSelect, satellite = false }) {
   const points = useMemo(() => unwrap(data?.route_geometry || []), [data]);
   return (
     <MapContainer
-      center={[36, -121]}
-      zoom={5}
+      center={[11.75, 77]}
+      zoom={6}
       scrollWheelZoom={true}
       className="leaflet-map"
     >
@@ -98,36 +100,46 @@ export default function RouteMap({ data, onSelect, satellite = false }) {
           )}
         </>
       )}
-      {data?.waypoints
-        .filter((w) => w.coords)
-        .map((w, i) => (
-          <CircleMarker
-            key={`${w.icao}-${i}`}
-            center={[
-              w.coords[0],
-              points.length
-                ? points[0][1] +
-                  ((w.coords[1] - points[0][1] + 540) % 360) -
-                  180
-                : w.coords[1],
-            ]}
-            radius={7}
-            pathOptions={{
-              color: "#fff",
-              weight: 3,
-              fillColor: colors[w.category],
-              fillOpacity: 1,
-            }}
-          >
-            <Popup>
-              <strong>{w.icao}</strong>
-              <br />
-              {w.name}
-              <br />
-              {w.category}
-            </Popup>
-          </CircleMarker>
-        ))}
+      <Pane name="route-airports" style={{ zIndex: 450 }}>
+        {data?.waypoints
+          .filter((w) => w.coords)
+          .map((w, i) => (
+            <CircleMarker
+              key={`${w.icao}-${i}`}
+              center={[
+                w.coords[0],
+                points.length
+                  ? points[0][1] +
+                    ((w.coords[1] - points[0][1] + 540) % 360) -
+                    180
+                  : w.coords[1],
+              ]}
+              radius={7}
+              pathOptions={{
+                color: "#fff",
+                weight: 3,
+                fillColor: colors[w.category],
+                fillOpacity: 1,
+              }}
+            >
+              <Tooltip
+                permanent
+                direction="right"
+                offset={[10, 0]}
+                className="airport-label"
+              >
+                {w.icao}
+              </Tooltip>
+              <Popup>
+                <strong>{w.icao}</strong>
+                <br />
+                {w.name}
+                <br />
+                {w.category}
+              </Popup>
+            </CircleMarker>
+          ))}
+      </Pane>
       {data?.reports
         .filter((r) => r.coords)
         .map((r) => (

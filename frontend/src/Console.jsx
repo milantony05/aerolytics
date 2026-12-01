@@ -22,7 +22,7 @@ import {
 const RouteMap = lazy(() => import("./RouteMap.jsx"));
 const PRODUCTS = ["METAR", "TAF", "PIREP", "SIGMET"];
 const REPO = "https://github.com/milantony05/aerolytics";
-const demoRoute = "KSFO KSBA KLAX";
+const demoRoute = "VOBL VOCL VOCI";
 const utc = (value) =>
   value
     ? new Date(value).toLocaleString("en-GB", {
@@ -351,7 +351,7 @@ export default function App() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") load();
                     }}
-                    placeholder="KSFO KSBA KLAX"
+                    placeholder={demoRoute}
                     spellCheck={false}
                   />
                   <small>2–10 ICAO codes · in flight order</small>

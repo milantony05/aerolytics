@@ -56,7 +56,9 @@ test("dashboard shows severity colors and a static departure marker", async ({
   await page.getByRole("button", { name: "Load demo" }).click();
   await expect(page.locator(".plane-marker")).toBeVisible();
   await expect(page.locator(".leaflet-tooltip.airport-label")).toHaveText([
-    "VOBL", "VOCL", "VOCI",
+    "VOBL",
+    "VOCL",
+    "VOCI",
   ]);
   await expect(
     page.getByRole("button", { name: "Replay route animation" }),

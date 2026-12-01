@@ -11,31 +11,31 @@ class DemoProvider:
     def fetch(self, product, parameters):
         stations = [
             {
-                "icaoId": "KSFO",
-                "site": "San Francisco International",
-                "lat": 37.619,
-                "lon": -122.375,
+                "icaoId": "VOBL",
+                "site": "Bengaluru Kempegowda International",
+                "lat": 13.198,
+                "lon": 77.706,
             },
             {
-                "icaoId": "KSBA",
-                "site": "Santa Barbara Municipal",
-                "lat": 34.426,
-                "lon": -119.84,
+                "icaoId": "VOCL",
+                "site": "Kozhikode Calicut International",
+                "lat": 11.138,
+                "lon": 75.951,
             },
             {
-                "icaoId": "KLAX",
-                "site": "Los Angeles International",
-                "lat": 33.943,
-                "lon": -118.408,
+                "icaoId": "VOCI",
+                "site": "Kochi Cochin International",
+                "lat": 10.154,
+                "lon": 76.407,
             },
         ]
         if product == "stationinfo":
             return SourceResult("available", stations)
         if product == "metar":
             raw = [
-                "KSFO 301156Z 28012KT 10SM FEW020 16/12 A3012",
-                "KSBA 301153Z 25018G22KT 4SM BR BKN008 15/13 A3008",
-                "KLAX 301153Z 26025G35KT 2SM +TSRA BKN004 18/16 A3005",
+                "VOBL 301156Z 28012KT 9999 FEW020 25/16 Q1012",
+                "VOCL 301153Z 25018G22KT 6000 BR BKN008 27/24 Q1008",
+                "VOCI 301153Z 26025G35KT 3000 +TSRA BKN004 28/26 Q1005",
             ]
             return SourceResult(
                 "available",
@@ -50,7 +50,7 @@ class DemoProvider:
                 [
                     {
                         **stations[0],
-                        "rawTAF": "TAF KSFO 301120Z 3012/0118 28012KT P6SM FEW020 FM301800 29015KT P6SM SCT025",
+                        "rawTAF": "TAF VOBL 301120Z 3012/0118 28012KT 9999 FEW020 FM301800 29015KT 9999 SCT025",
                         "issueTime": DEMO_TIME.timestamp() - 2400,
                         "validTimeFrom": DEMO_TIME.timestamp(),
                         "validTimeTo": DEMO_TIME.timestamp() + 86400,
@@ -67,7 +67,7 @@ class DemoProvider:
 
 def demo_briefing():
     result = build_briefing(
-        ["KSFO", "KSBA", "KLAX"],
+        ["VOBL", "VOCL", "VOCI"],
         ["METAR", "TAF", "PIREP", "SIGMET"],
         DemoProvider(),
         DEMO_TIME,
