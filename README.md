@@ -8,7 +8,7 @@ Use Python 3.13 and Node 22.14 or newer.
 
 ```powershell
 uv venv .venv --python 3.13
-uv pip install --python .venv/Scripts/python.exe -r requirements-dev.txt
+uv pip install --python .venv/Scripts/python.exe -r backend/requirements.txt pytest==9.2.0 pytest-cov==7.1.0
 .venv/Scripts/python.exe -m uvicorn main:app --app-dir backend --port 8000
 # Another terminal:
 cd frontend
@@ -37,7 +37,7 @@ Browser → same-origin `/api/briefings` → source adapters → normalization �
 
 The API accepts 2–10 ordered four-letter ICAO airports and selected METAR, TAF, PIREP and SIGMET products. Airport coordinates come from AWC station metadata. Requests use at most twelve geographic query boxes per product with four concurrent workers and ten-second upstream timeouts. Budget truncation and missing geometry are reported as partial coverage. Duplicate reports are removed and only the newest METAR/TAF for each station is retained.
 
-Core modules under `backend/aerolytics` separate provider I/O, METAR interpretation, spherical geometry, briefing assembly, demo fixtures, and HTTP endpoints. Dependencies are injected into the briefing builder. No database, shared conversation history, or persistent server state is required.
+Core modules under `backend/aerolytics` separate provider I/O, METAR interpretation, spherical geometry, briefing assembly, demo fixtures, and HTTP endpoints. Dependencies are injected into the briefing builder. No database, shared conversation history, or persistent server state is required. `backend/requirements.txt` is the only Python dependency list; the frontend uses `package.json` and its lockfile.
 
 ## Category policy
 

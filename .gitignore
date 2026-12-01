@@ -18,7 +18,6 @@ frontend/playwright-report/
 # Local configuration and caches
 .env
 .env.*
-!.env.example
 .cache/
 .vercel/
 *.log
