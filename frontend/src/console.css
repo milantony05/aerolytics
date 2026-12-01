@@ -971,27 +971,15 @@ p {
 .leaflet-marker-icon.plane-marker {
   display: grid;
   place-items: center;
-  color: #b9f5ff;
-  background: #102b43;
-  border: 2px solid #8de8ff;
+  color: #c2d2e3;
+  background: #23354a;
+  border: 1px solid #7e95ac;
   border-radius: 50%;
-  box-shadow:
-    0 0 0 3px #0b142287,
-    0 0 16px #37caffbf;
+  pointer-events: none;
 }
 .plane-marker svg {
-  width: 20px;
-  height: 20px;
-  transform: rotate(var(--plane-heading, 0rad));
-}
-.plane-marker:hover,
-.plane-marker:focus-visible,
-.plane-marker.is-playing {
-  background: #155176;
-  color: #fff;
-  box-shadow:
-    0 0 0 3px #b9f5ff70,
-    0 0 22px #37caff;
+  width: 12px;
+  height: 12px;
 }
 .primary-action:not(:disabled),
 .chat-launch {
@@ -1121,4 +1109,23 @@ p {
   .arrival-ribbon {
     margin-bottom: 20px;
   }
+}
+
+.arrival-stop .severity-badge {
+  align-self: flex-start;
+  width: fit-content;
+  padding: 2px 7px;
+  font-style: normal;
+}
+.arrival-stop .clear {
+  color: #a6f2c8;
+  background: #1e4d3d;
+}
+.arrival-stop .significant {
+  color: #ffe497;
+  background: #54451c;
+}
+.arrival-stop .severe {
+  color: #ffc0bf;
+  background: #612d39;
 }

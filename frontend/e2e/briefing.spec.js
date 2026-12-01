@@ -49,23 +49,18 @@ test("reports, notes and assistant navigate on mobile", async ({ page }) => {
   );
 });
 
-test("plane plays once, returns to departure, and can replay", async ({
+test("dashboard shows severity colors and a static departure marker", async ({
   page,
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Load demo" }).click();
-  const plane = page.getByRole("button", { name: "Replay route animation" });
-  await expect(plane).toBeVisible();
-  await expect(plane).toHaveClass(/is-playing/);
-  await expect(plane).not.toHaveClass(/is-playing/, { timeout: 2500 });
-  const departure = await plane.evaluate((element) => element.style.transform);
-  await plane.press("Enter");
-  await expect(plane).toHaveClass(/is-playing/);
-  await expect
-    .poll(() => plane.evaluate((element) => element.style.transform))
-    .not.toBe(departure);
-  await expect(plane).not.toHaveClass(/is-playing/, { timeout: 2500 });
-  await expect
-    .poll(() => plane.evaluate((element) => element.style.transform))
-    .toBe(departure);
+  await expect(page.locator(".plane-marker")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Replay route animation" }),
+  ).toHaveCount(0);
+  for (const severity of ["clear", "significant", "severe"]) {
+    await expect(
+      page.locator(`.arrival-stop .severity-badge.${severity}`),
+    ).toBeVisible();
+  }
 });

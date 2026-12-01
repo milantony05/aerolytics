@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import { divIcon } from "leaflet";
 import {
   MapContainer,
@@ -13,7 +13,7 @@ import "leaflet/dist/leaflet.css";
 const routeBounds = { padding: [50, 50], maxZoom: 8, animate: false };
 const colors = {
   Clear: "#2b8b71",
-  Significant: "#c88b2f",
+  Significant: "#e5b83e",
   Severe: "#d75150",
   Unknown: "#7f8ca1",
 };
@@ -44,105 +44,11 @@ function Bounds({ points }) {
 const planeIcon = divIcon({
   className: "plane-marker",
   html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M22 12c0-1-1-2-3-2h-4L7 3H4l4 7H5l-2-2H1l2 4-2 4h2l2-2h3l-4 7h3l8-7h4c2 0 3-1 3-2Z"/></svg>',
-  iconSize: [36, 36],
-  iconAnchor: [18, 18],
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
 });
 
-function PlaneMarker({ points, data, previewedBriefing }) {
-  const map = useMap();
-  const marker = useRef(null);
-  useEffect(() => {
-    const plane = marker.current;
-    const element = plane?.getElement();
-    if (!element) return;
-    // Measure the same projected segments Leaflet draws so the icon stays on the line.
-    const path = points.map((point) => map.project(point, 0));
-    let routeLength = 0;
-    const segments = path.slice(1).flatMap((end, index) => {
-      const start = path[index];
-      const length = start.distanceTo(end);
-      if (!length) return [];
-      const offset = routeLength;
-      routeLength += length;
-      return [{ start, end, length, offset }];
-    });
-    if (!segments.length) return;
-
-    let frame;
-    function position(distance) {
-      const { start, end, length, offset } =
-        segments.find(
-          (segment) => distance < segment.offset + segment.length,
-        ) ?? segments.at(-1);
-      const progress = (distance - offset) / length;
-      const direction = end.subtract(start);
-      const point = start.add(direction.multiplyBy(progress));
-      plane.setLatLng(map.unproject(point, 0));
-      element.style.setProperty(
-        "--plane-heading",
-        `${Math.atan2(direction.y, direction.x)}rad`,
-      );
-    }
-    function play() {
-      cancelAnimationFrame(frame);
-      previewedBriefing.current = data;
-      position(0);
-      element.classList.add("is-playing");
-      let startedAt;
-      function tick(now) {
-        startedAt ??= now;
-        const progress = (now - startedAt) / 1500;
-        if (progress > 1) {
-          position(0);
-          element.classList.remove("is-playing");
-          return;
-        }
-        position(progress * routeLength);
-        frame = requestAnimationFrame(tick);
-      }
-      frame = requestAnimationFrame(tick);
-    }
-    function handleKey(event) {
-      if (event.key !== " " && event.key !== "Enter") return;
-      event.preventDefault();
-      event.stopPropagation();
-      play();
-    }
-    element.setAttribute("aria-label", "Replay route animation");
-    position(0);
-    plane.on("click", play);
-    element.addEventListener("keydown", handleKey);
-    if (
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
-      previewedBriefing.current !== data
-    ) {
-      frame = requestAnimationFrame(play);
-    }
-    return () => {
-      cancelAnimationFrame(frame);
-      plane.off("click", play);
-      element.removeEventListener("keydown", handleKey);
-      element.classList.remove("is-playing");
-    };
-  }, [data, map, points, previewedBriefing]);
-
-  return (
-    <Marker
-      ref={marker}
-      position={points[0]}
-      icon={planeIcon}
-      zIndexOffset={1000}
-      autoPanOnFocus={false}
-      title="Replay the route from departure to destination"
-    />
-  );
-}
-export default function RouteMap({
-  data,
-  onSelect,
-  previewedBriefing,
-  satellite = false,
-}) {
+export default function RouteMap({ data, onSelect, satellite = false }) {
   const points = useMemo(() => unwrap(data?.route_geometry || []), [data]);
   return (
     <MapContainer
@@ -183,10 +89,11 @@ export default function RouteMap({
             pathOptions={{ color: "#a5ebff", weight: 3 }}
           />
           {points.length > 1 && (
-            <PlaneMarker
-              points={points}
-              data={data}
-              previewedBriefing={previewedBriefing}
+            <Marker
+              position={points[0]}
+              icon={planeIcon}
+              keyboard={false}
+              interactive={false}
             />
           )}
         </>

@@ -137,7 +137,6 @@ export default function App() {
   const [asking, setAsking] = useState(false);
   const [notes, setNotes] = useState("");
   const [notesQuery, setNotesQuery] = useState("");
-  const previewedBriefing = useRef(null);
   const chatRequest = useRef(null);
   const chatLog = useRef(null);
   useEffect(() => {
@@ -486,7 +485,6 @@ export default function App() {
                     >
                       <RouteMap
                         data={data}
-                        previewedBriefing={previewedBriefing}
                         onSelect={(r) => {
                           setProductFilter("All");
                           setSelected(r);
@@ -547,7 +545,11 @@ export default function App() {
                     </span>
                     <strong>{stop.icao}</strong>
                     <small>{stop.name || "Airport"}</small>
-                    <em>{stop.category || "Unknown"}</em>
+                    <em
+                      className={`severity-badge ${(stop.category || "Unknown").toLowerCase()}`}
+                    >
+                      {stop.category || "Unknown"}
+                    </em>
                   </div>
                 ))}
               </div>
@@ -729,10 +731,10 @@ export default function App() {
                 </p>
                 <h2>Read the result</h2>
                 <p>
-                  Select the plane on the map to replay the route preview.
-                  Reports explains each category and shows the original text.
-                  Sources shows unavailable or partial coverage. Notes holds
-                  your own NOTAM text in this tab.
+                  The map shows your route and nearby weather reports. Reports
+                  explains each category and shows the original text. Sources
+                  shows unavailable or partial coverage. Notes holds your own
+                  NOTAM text in this tab.
                 </p>
                 <h2>Ask Aero</h2>
                 <p>
