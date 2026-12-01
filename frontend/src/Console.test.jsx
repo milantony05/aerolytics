@@ -137,7 +137,7 @@ test("a failed rebuild keeps the previous briefing available", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Load demo" }));
   expect(await screen.findByText("DEMO DATA")).toBeInTheDocument();
   fetch.mockRejectedValueOnce(new Error("Connection lost"));
-  const route = screen.getByRole("textbox", { name: "Route airports" });
+  const route = screen.getByRole("combobox", { name: "Route airports" });
   await userEvent.type(route, "{Enter}");
   expect(await screen.findByRole("alert")).toHaveTextContent("Connection lost");
   await userEvent.click(screen.getByRole("button", { name: "Reports view" }));

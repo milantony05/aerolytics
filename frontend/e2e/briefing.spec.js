@@ -7,7 +7,7 @@ test("desktop landing fits one screen and demo updates route", async ({
   await page.goto("/");
   await page.getByLabel("Route airports").fill("KJFK KBOS");
   await page.getByRole("button", { name: "Load demo" }).click();
-  await expect(page.getByLabel("Route airports")).toHaveValue("VOBL VOCL VOCI");
+  await expect(page.getByLabel("Route airports")).toHaveValue("VOHS VOBL VOCI");
   await expect(page.getByText("DEMO DATA")).toBeVisible();
   expect(
     await page.evaluate(
@@ -56,10 +56,28 @@ test("dashboard shows severity colors and a static departure marker", async ({
   await page.getByRole("button", { name: "Load demo" }).click();
   await expect(page.locator(".plane-marker")).toBeVisible();
   await expect(page.locator(".leaflet-tooltip.airport-label")).toHaveText([
+    "VOHS",
     "VOBL",
-    "VOCL",
     "VOCI",
   ]);
+  const offset = () =>
+    page.locator(".plane-marker").evaluate((plane) => {
+      const marker = plane.getBoundingClientRect();
+      const departure = document
+        .querySelector(".leaflet-route-airports-pane path")
+        .getBoundingClientRect();
+      return [
+        Math.abs(
+          (marker.left + marker.right - departure.left - departure.right) / 2,
+        ),
+        Math.abs(
+          (marker.top + marker.bottom - departure.top - departure.bottom) / 2,
+        ),
+      ];
+    });
+  await expect.poll(offset).toEqual([0, 0]);
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect.poll(offset).toEqual([0, 0]);
   await expect(
     page.getByRole("button", { name: "Replay route animation" }),
   ).toHaveCount(0);
