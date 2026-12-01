@@ -141,11 +141,22 @@ def explain(request: ExplanationRequest):
                 headers={"x-goog-api-key": key},
                 json={
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"maxOutputTokens": 500, "temperature": 0},
+                    "generationConfig": {
+                        "maxOutputTokens": 1200,
+                        "temperature": 0,
+                        "thinkingConfig": {"thinkingBudget": 0},
+                    },
                 },
             )
             response.raise_for_status()
-            answer = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+            candidate = response.json()["candidates"][0]
+            if candidate.get("finishReason", "STOP") != "STOP":
+                raise ValueError("Gemini explanation was incomplete")
+            answer = "".join(
+                part.get("text", "") for part in candidate["content"]["parts"]
+            ).strip()
+            if not answer:
+                raise ValueError("Gemini explanation was empty")
         return {
             "text": answer,
             "report_ids": [r["id"] for r in facts],

@@ -152,7 +152,7 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
 
     class Client:
         prompt = ""
-        config = {}
+        config = None
 
         def __init__(self, *args, **kwargs):
             pass
