@@ -286,7 +286,11 @@ export default function App() {
               aria-current={view === key ? "page" : undefined}
               title={name}
               className={view === key ? "active" : ""}
-              onClick={() => setView(key)}
+              onClick={() => {
+                setView(key);
+                if (window.matchMedia?.("(max-width: 800px)").matches)
+                  setExpanded(false);
+              }}
             >
               <Icon size={20} />
               {expanded && <span>{name.replace(" view", "")}</span>}
@@ -295,6 +299,13 @@ export default function App() {
         </div>
         <div className="nav-bottom">{expanded ? "AEROLYTICS" : ""}</div>
       </aside>
+      {expanded && (
+        <button
+          className="nav-backdrop"
+          aria-label="Dismiss navigation"
+          onClick={() => setExpanded(false)}
+        />
+      )}
       <div className="surface">
         <header className="header">
           <div>
@@ -719,9 +730,9 @@ export default function App() {
               <div className="notes-card">
                 <h2>Build a briefing</h2>
                 <p>
-                  Choose two to ten airports in flight order, choose
-                  the weather products, then select Build briefing. Load demo
-                  uses sample data.
+                  Choose two to ten airports in flight order, choose the weather
+                  products, then select Build briefing. Load demo uses sample
+                  data.
                 </p>
                 <h2>Read the result</h2>
                 <p>

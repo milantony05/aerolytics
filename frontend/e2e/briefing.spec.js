@@ -19,6 +19,34 @@ test("desktop landing fits one screen and demo updates route", async ({
 test("reports, notes and assistant navigate on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  const rail = page.getByRole("complementary", { name: "Main navigation" });
+  await expect
+    .poll(() =>
+      rail.evaluate((element) =>
+        [...element.querySelectorAll("button svg")].every(
+          (icon) =>
+            icon.getBoundingClientRect().right <=
+            element.getBoundingClientRect().right,
+        ),
+      ),
+    )
+    .toBe(true);
+  const headerLeft = await page
+    .locator(".header")
+    .evaluate((element) => element.getBoundingClientRect().left);
+  await page.getByRole("button", { name: "Expand menu" }).click();
+  await expect(
+    page.getByRole("button", { name: "Dismiss navigation" }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator(".header")
+        .evaluate((element) => element.getBoundingClientRect().left),
+    )
+    .toBe(headerLeft);
+  await page.getByRole("button", { name: "Plan view" }).click();
+  await expect(page.getByRole("button", { name: "Expand menu" })).toBeVisible();
   await page.getByRole("button", { name: "Load demo" }).click();
   await page.getByRole("button", { name: "Reports view" }).click();
   await expect(page.getByText("Prioritized findings")).toBeVisible();
@@ -55,7 +83,9 @@ test("dashboard shows severity colors and a static departure marker", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Load demo" }).click();
   await expect(page.locator(".plane-marker")).toBeVisible();
-  await expect(page.locator(".leaflet-route-airports-pane path")).toHaveCount(3);
+  await expect(page.locator(".leaflet-route-airports-pane path")).toHaveCount(
+    3,
+  );
   await expect(page.locator(".leaflet-tooltip")).toHaveCount(0);
   const offset = () =>
     page.locator(".plane-marker").evaluate((plane) => {

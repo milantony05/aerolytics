@@ -65,6 +65,9 @@ p {
   flex-direction: column;
   transition: width 0.2s;
 }
+.nav-backdrop {
+  display: none;
+}
 .nav-brand {
   width: 100%;
   border: 0;
@@ -1054,11 +1057,37 @@ p {
   }
 }
 @media (max-width: 800px) {
-  .shell {
+  .shell,
+  .shell.nav-expanded {
     --nav: 56px;
   }
-  .shell.nav-expanded {
-    --nav: 180px;
+  .shell.nav-expanded .side-nav {
+    width: 180px;
+  }
+  .side-nav {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .nav-brand {
+    padding-inline: 7px;
+  }
+  .nav-items {
+    padding-inline: 6px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nav-items button {
+    padding-inline: 11px;
+  }
+  .nav-items svg {
+    flex-shrink: 0;
+  }
+  .nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1090;
+    border: 0;
+    background: #07102087;
   }
   .header,
   .page {
@@ -1070,7 +1099,7 @@ p {
     display: none;
   }
   .landing-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .map-stage {
     height: 410px;
