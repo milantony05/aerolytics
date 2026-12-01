@@ -152,6 +152,7 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
 
     class Client:
         prompt = ""
+        config = {}
 
         def __init__(self, *args, **kwargs):
             pass
@@ -164,6 +165,7 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
 
         def post(self, *args, **kwargs):
             Client.prompt = kwargs["json"]["contents"][0]["parts"][0]["text"]
+            Client.config = kwargs["json"]["generationConfig"]
             return httpx.Response(
                 200,
                 json={
@@ -184,7 +186,21 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
     assert "What is the wind at KSFO?" in Client.prompt
     assert "wind_kt" in Client.prompt
     assert "Tell me about KSFO" in Client.prompt
+    assert Client.config["thinkingConfig"]["thinkingBudget"] == 0
+    assert Client.config["maxOutputTokens"] >= 1000
     assert [r["category"] for r in evidence["reports"]] == original
+
+    def truncated(*args, **kwargs):
+        return httpx.Response(
+            200,
+            json={"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": [{"text": "At KLAX, arrival is"}]}}]},
+            request=httpx.Request("POST", "https://example.test"),
+        )
+
+    monkeypatch.setattr(Client, "post", truncated)
+    assert client.post(
+        "/api/explain", json={"route": ["KSFO", "KLAX"], "products": ["TAF"]}
+    ).status_code == 502
 
     def fail(*args, **kwargs):
         raise httpx.ReadTimeout("timeout")
