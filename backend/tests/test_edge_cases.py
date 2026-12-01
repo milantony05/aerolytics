@@ -1,25 +1,26 @@
-from datetime import datetime, timezone
-import pytest
+from datetime import UTC, datetime
+
 import httpx
-from fastapi.testclient import TestClient
+import pytest
 from aerolytics.app import app
-from aerolytics.weather import decode_metar, classify
-from aerolytics.geometry import polygon_hits_route, near_route
 from aerolytics.briefing import (
-    normalize,
-    timestamp,
-    coordinates,
-    query_boxes,
     build_briefing,
+    coordinates,
+    normalize,
+    query_boxes,
+    timestamp,
 )
+from aerolytics.geometry import near_route, polygon_hits_route
 from aerolytics.provider import SourceResult
-from test_briefing import FakeProvider, NOW
+from aerolytics.weather import classify, decode_metar
+from fastapi.testclient import TestClient
+from test_briefing import NOW, FakeProvider
 
 
 def test_month_rollover():
     value = decode_metar(
         "KRIC 312353Z 00000KT 10SM CLR 06/M02 A2980",
-        datetime(2026, 11, 1, 0, 30, tzinfo=timezone.utc),
+        datetime(2026, 11, 1, 0, 30, tzinfo=UTC),
     )
     assert value["observed_at"].startswith("2026-10-31")
 
@@ -118,22 +119,37 @@ def test_live_sigmet_multipolygons_do_not_crash_briefing():
         def fetch(self, product, params):
             if product != "sigmet":
                 return super().fetch(product, params)
-            return SourceResult("available", [{
-                "validTimeFrom": NOW.timestamp() - 60,
-                "validTimeTo": NOW.timestamp() + 60,
-                "geom": "AREAS",
-                "coords": [
-                    [{"lat": 0, "lon": 0}, {"lat": 0, "lon": 1}, {"lat": 1, "lon": 0}],
-                    [{"lat": 37, "lon": -123}, {"lat": 37, "lon": -121},
-                     {"lat": 39, "lon": -121}, {"lat": 39, "lon": -123}],
+            return SourceResult(
+                "available",
+                [
+                    {
+                        "validTimeFrom": NOW.timestamp() - 60,
+                        "validTimeTo": NOW.timestamp() + 60,
+                        "geom": "AREAS",
+                        "coords": [
+                            [
+                                {"lat": 0, "lon": 0},
+                                {"lat": 0, "lon": 1},
+                                {"lat": 1, "lon": 0},
+                            ],
+                            [
+                                {"lat": 37, "lon": -123},
+                                {"lat": 37, "lon": -121},
+                                {"lat": 39, "lon": -121},
+                                {"lat": 39, "lon": -123},
+                            ],
+                        ],
+                        "rawSigmet": "MULTI",
+                    },
+                    {
+                        "validTimeFrom": NOW.timestamp() - 60,
+                        "validTimeTo": NOW.timestamp() + 60,
+                        "geom": "AREAS",
+                        "coords": None,
+                        "rawSigmet": "INVALID",
+                    },
                 ],
-                "rawSigmet": "MULTI",
-            }, {
-                "validTimeFrom": NOW.timestamp() - 60,
-                "validTimeTo": NOW.timestamp() + 60,
-                "geom": "AREAS", "coords": None,
-                "rawSigmet": "INVALID",
-            }])
+            )
 
     result = build_briefing(["KSFO", "KLAX"], ["SIGMET"], MultiPolygon(), NOW)
     assert [report["raw"] for report in result["reports"]] == ["MULTI"]
@@ -179,8 +195,13 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
     client = TestClient(app)
     monkeypatch.setattr(module.httpx, "Client", Client)
     response = client.post(
-        "/api/explain", json={"route": ["KSFO", "KLAX"], "products": ["METAR"],
-                              "question": "What is the wind at KSFO?", "history": [{"role":"you","text":"Tell me about KSFO"}]}
+        "/api/explain",
+        json={
+            "route": ["KSFO", "KLAX"],
+            "products": ["METAR"],
+            "question": "What is the wind at KSFO?",
+            "history": [{"role": "you", "text": "Tell me about KSFO"}],
+        },
     )
     assert response.status_code == 200
     assert "What is the wind at KSFO?" in Client.prompt
@@ -193,14 +214,24 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
     def truncated(*args, **kwargs):
         return httpx.Response(
             200,
-            json={"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": [{"text": "At KLAX, arrival is"}]}}]},
+            json={
+                "candidates": [
+                    {
+                        "finishReason": "MAX_TOKENS",
+                        "content": {"parts": [{"text": "At KLAX, arrival is"}]},
+                    }
+                ]
+            },
             request=httpx.Request("POST", "https://example.test"),
         )
 
     monkeypatch.setattr(Client, "post", truncated)
-    assert client.post(
-        "/api/explain", json={"route": ["KSFO", "KLAX"], "products": ["TAF"]}
-    ).status_code == 502
+    assert (
+        client.post(
+            "/api/explain", json={"route": ["KSFO", "KLAX"], "products": ["TAF"]}
+        ).status_code
+        == 502
+    )
 
     def fail(*args, **kwargs):
         raise httpx.ReadTimeout("timeout")

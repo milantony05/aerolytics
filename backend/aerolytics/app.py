@@ -1,14 +1,17 @@
 """Stateless API entry point; optional integrations never block startup."""
 
+import os
+from datetime import UTC, datetime
+from itertools import pairwise
+from typing import Literal
+
+import httpx
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
-from typing import Literal
-from datetime import datetime, timezone
-import os
-import httpx
+
 from .briefing import build_briefing
-from .provider import WeatherProvider
 from .demo import demo_briefing
+from .provider import WeatherProvider
 
 app = FastAPI(title="Aerolytics", version="2.0.0")
 
@@ -42,7 +45,7 @@ class BriefingRequest(BaseModel):
         result = [code.strip().upper() for code in value]
         if any(not re.fullmatch("[A-Z]{4}", code) for code in result):
             raise ValueError("Use four-letter ICAO airport identifiers")
-        if any(a == b for a, b in zip(result, result[1:])):
+        if any(a == b for a, b in pairwise(result)):
             raise ValueError("Consecutive waypoints must be different")
         return result
 
@@ -60,7 +63,7 @@ def briefing(request: BriefingRequest):
                 request.route,
                 request.products,
                 WeatherProvider(client),
-                datetime.now(timezone.utc),
+                datetime.now(UTC),
                 request.departure_at,
                 request.ground_speed_kt,
             )
@@ -80,7 +83,11 @@ class ExplanationRequest(BriefingRequest):
     @field_validator("history")
     @classmethod
     def bounded_history(cls, value):
-        if any(turn.get("role") not in ("you", "assistant") or len(turn.get("text", "")) > 500 for turn in value):
+        if any(
+            turn.get("role") not in ("you", "assistant")
+            or len(turn.get("text", "")) > 500
+            for turn in value
+        ):
             raise ValueError("History contains an invalid turn")
         return value
 
