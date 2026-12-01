@@ -252,7 +252,7 @@ def test_signed_snapshot_answers_without_refetching_coordinates(monkeypatch):
 
     monkeypatch.setenv("GEMINI_API_KEY", "test")
     evidence = demo_briefing()
-    evidence["signature"] = module.snapshot_signature(evidence, "test")
+    token = module.snapshot_token(evidence, "test")
 
     def no_refetch(request):
         raise AssertionError("chat must use the loaded briefing")
@@ -274,16 +274,15 @@ def test_signed_snapshot_answers_without_refetching_coordinates(monkeypatch):
 
     monkeypatch.setattr(module.httpx, "Client", FailedGemini)
     client = TestClient(app)
-    payload = {"route": evidence["route"], "products": ["METAR"], "snapshot": evidence}
+    payload = {"route": evidence["route"], "products": ["METAR"], "snapshot_token": token}
     response = client.post("/api/explain", json=payload)
     assert response.status_code == 200
     assert response.json()["fallback"] is True
-    evidence["distance_nm"] = 9999
+    payload["snapshot_token"] = token[:-1] + ("0" if token[-1] != "0" else "1")
     tampered = client.post("/api/explain", json=payload)
     assert tampered.status_code == 422
     evidence["reports"] = []
-    evidence.pop("signature")
-    evidence["signature"] = module.snapshot_signature(evidence, "test")
+    payload["snapshot_token"] = module.snapshot_token(evidence, "test")
     empty = client.post("/api/explain", json=payload)
     assert empty.status_code == 200
     assert "no weather reports are available" in empty.json()["text"].lower()

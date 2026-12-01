@@ -153,7 +153,7 @@ test("menu and map controls expose their actions", async () => {
 });
 
 test("help owns repository link and Aero formats emphasis", async () => {
-  const live = { ...demo, mode: "live", signature: "signed" };
+  const live = { ...demo, mode: "live", snapshot_token: "signed" };
   fetch
     .mockResolvedValueOnce({
       ok: true,
@@ -189,7 +189,5 @@ test("help owns repository link and Aero formats emphasis", async () => {
   );
   expect(await screen.findByText("KLAX:")).toHaveProperty("tagName", "STRONG");
   expect(screen.getByText(/• Check TAF/)).toBeInTheDocument();
-  expect(JSON.parse(fetch.mock.calls[1][1].body).snapshot.signature).toBe(
-    "signed",
-  );
+  expect(JSON.parse(fetch.mock.calls[1][1].body).snapshot_token).toBe("signed");
 });

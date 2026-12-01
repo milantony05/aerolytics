@@ -197,7 +197,7 @@ export default function App() {
           ground_speed_kt: data.ground_speed_kt,
           question: text,
           history: messages.slice(-6),
-          snapshot: data.signature ? data : undefined,
+          snapshot_token: data.snapshot_token || undefined,
         }),
       });
       const answer = await readResponse(

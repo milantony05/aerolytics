@@ -1,5 +1,7 @@
 """Stateless API entry point; optional integrations never block startup."""
 
+import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -19,10 +21,11 @@ from .provider import WeatherProvider
 app = FastAPI(title="Aerolytics", version="2.0.0")
 
 
-def snapshot_signature(evidence: dict, key: str) -> str:
-    """Authenticate a stateless briefing snapshot before using it in chat."""
-    body = json.dumps(evidence, sort_keys=True, separators=(",", ":")).encode()
-    return hmac.new(key.encode(), body, hashlib.sha256).hexdigest()
+def snapshot_token(evidence: dict, key: str) -> str:
+    """Encode and authenticate original briefing bytes for stateless chat."""
+    body = json.dumps(evidence, separators=(",", ":")).encode()
+    signature = hmac.new(key.encode(), body, hashlib.sha256).hexdigest()
+    return base64.urlsafe_b64encode(body).decode() + "." + signature
 
 
 @app.get("/api/health")
@@ -78,7 +81,7 @@ def briefing(request: BriefingRequest):
             )
             key = os.getenv("GEMINI_API_KEY")
             if key:
-                result["signature"] = snapshot_signature(result, key)
+                result["snapshot_token"] = snapshot_token(result, key)
             return result
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
@@ -92,14 +95,7 @@ def demo():
 class ExplanationRequest(BriefingRequest):
     question: str = Field(default="", max_length=300)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=6)
-    snapshot: dict | None = None
-
-    @field_validator("snapshot")
-    @classmethod
-    def bounded_snapshot(cls, value):
-        if value is not None and len(json.dumps(value)) > 500_000:
-            raise ValueError("Briefing snapshot is too large")
-        return value
+    snapshot_token: str | None = Field(default=None, max_length=750_000)
 
     @field_validator("history")
     @classmethod
@@ -122,15 +118,18 @@ def explain(request: ExplanationRequest):
             503,
             "Optional explanation is not configured. The briefing remains available.",
         )
-    evidence = request.snapshot
-    if evidence:
-        signature = evidence.get("signature", "")
-        unsigned = {k: v for k, v in evidence.items() if k != "signature"}
-        if not hmac.compare_digest(signature, snapshot_signature(unsigned, key)):
+    if request.snapshot_token:
+        try:
+            encoded, signature = request.snapshot_token.rsplit(".", 1)
+            body = base64.b64decode(encoded, altchars=b"-_", validate=True)
+            expected = hmac.new(key.encode(), body, hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(signature, expected):
+                raise ValueError("invalid signature")
+            evidence = json.loads(body)
+        except (ValueError, binascii.Error):
             raise HTTPException(
                 422, "The briefing changed. Build it again before asking Aero."
-            )
-        evidence = unsigned
+            ) from None
     else:
         evidence = briefing(request)
     if not evidence.get("reports"):
