@@ -1,16 +1,16 @@
-# Aerolytics
+# ✈️ Aerolytics
 
-**Aviation weather by route, with the original reports behind every finding.**
+**Route-based aviation weather briefings with traceable source reports.**
 
 [Open the live app](https://aerolytics-weather-intelligence.vercel.app) · [Run locally](#run-locally) · [Full project report](docs/project-report.md)
 
-Aerolytics turns coded aviation weather reports into a route briefing you can scan. Pick airports, see what matters along the route, and open the raw evidence behind each result. Built by **Milan Tony**, the project started as a hackathon METAR parser and grew into a deployed React and FastAPI application.
+Aerolytics brings airport observations, terminal forecasts, pilot reports, and significant weather advisories into one briefing. Choose your airports, review prioritized findings along the route, and open the original reports to see what triggered each category.
 
 ![Aerolytics sample dashboard showing the Kochi, Bengaluru, and Hyderabad route and airport weather categories](docs/screenshots/demo1.png)
 
 *The Kochi → Bengaluru → Hyderabad demo uses synthetic weather so anyone can explore the dashboard.*
 
-## Try the demo
+## 🗺️ Try the demo
 
 1. Select **Load demo**. Start with the map and the airport weather strip.
 2. Open **Reports** and select a finding to see the category, reason, UTC timestamp, and original coded text.
@@ -30,7 +30,7 @@ Aerolytics turns coded aviation weather reports into a route briefing you can sc
 | **Inspect the evidence** | See what triggered a severity category, inspect the raw report, check freshness and source coverage, and export the briefing as JSON. |
 | **Ask or annotate** | Ask Aero explains available evidence from a live snapshot. Paste and search your own NOTAM text in the Notes view. |
 
-Aerolytics is a portfolio demonstration. Use official sources and procedures for flight decisions. Its severity categories follow the project's documented rules, and missing observations are shown as **Unknown**. [Policy and limitations](docs/project-report.md#6-weather-interpretation-and-reliability)
+Severity categories follow Aerolytics’ documented rules. Missing observations appear as **Unknown**. Use official briefings and procedures for flight decisions. [Policy and limitations](docs/project-report.md#6-weather-interpretation-and-reliability)
 
 ## Run locally
 
@@ -52,7 +52,7 @@ npm run dev
 
 Open [localhost:5173](http://localhost:5173). The demo works without an API key or a live weather connection. Map tiles require internet access. For Ask Aero, set `GEMINI_API_KEY` in the backend terminal before starting Uvicorn. The key belongs on the server.
 
-## Architecture and verification
+## 🧪 Architecture and verification
 
 ```text
 React / Vite / Leaflet → FastAPI → Aviation Weather Center
