@@ -207,6 +207,8 @@ def test_ai_provider_failure_and_success_do_not_edit_classification(monkeypatch)
     assert "What is the wind at KSFO?" in Client.prompt
     assert "wind_kt" in Client.prompt
     assert "Tell me about KSFO" in Client.prompt
+    assert "Route distance (NM)" in Client.prompt
+    assert "weather along the route" in Client.prompt.lower()
     assert Client.config["thinkingConfig"]["thinkingBudget"] == 0
     assert Client.config["maxOutputTokens"] >= 1000
     assert [r["category"] for r in evidence["reports"]] == original

@@ -79,7 +79,7 @@ test("reports and notes are separate navigable views", async () => {
   expect(screen.getByText(/User supplied/)).toBeInTheDocument();
 });
 
-test("flight settings and assistant question reach the API", async () => {
+test("weather briefing stays simple and assistant receives flight question", async () => {
   const live = { ...demo, mode: "live" };
   fetch
     .mockResolvedValueOnce({
@@ -96,19 +96,18 @@ test("flight settings and assistant question reach the API", async () => {
       }),
     });
   render(<App />);
-  await userEvent.clear(screen.getByLabelText("Ground speed in knots"));
-  await userEvent.type(screen.getByLabelText("Ground speed in knots"), "180");
+  expect(screen.queryByLabelText("Ground speed in knots")).not.toBeInTheDocument();
   await userEvent.click(
     screen.getByRole("button", { name: /build briefing/i }),
   );
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-  expect(JSON.parse(fetch.mock.calls[0][1].body).ground_speed_kt).toBe(180);
+  expect(JSON.parse(fetch.mock.calls[0][1].body).ground_speed_kt).toBeUndefined();
   await userEvent.click(
     screen.getByRole("button", { name: /open weather assistant/i }),
   );
   await userEvent.type(
     screen.getByLabelText("Ask a question about your route"),
-    "Weather at KLAX on arrival?",
+    "Weather at KLAX on arrival if I depart at 10:00 UTC at 180 knots?",
   );
   await userEvent.click(screen.getByRole("button", { name: /send question/i }));
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
