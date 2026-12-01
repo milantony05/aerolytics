@@ -13,6 +13,8 @@ for(const viewport of [{width:1440,height:1080},{width:390,height:844}]) {
   await expect(page.locator('mark')).toHaveText('CLOSED');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   expect(errors).toEqual([]);
+  await page.getByLabel('Search NOTAMs').blur();
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:`../docs/screenshots/console-${viewport.width}.png`,fullPage:true});
  });
 }

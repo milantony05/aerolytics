@@ -1,166 +1,62 @@
-# Aerolytics: The Weather Copilot
+# Aerolytics
 
-[![Python](https://img.shields.io/badge/Python-3.13+-blue.svg)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-green.svg)](https://fastapi.tiangolo.com)
-[![React](https://img.shields.io/badge/React-18.2+-61dafb.svg)](https://reactjs.org)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+A current aviation weather briefing for an ordered route of ICAO airports. React/Vite operations console, stateless FastAPI API, deterministic METAR categories, and optional Gemini explanation.
 
-A comprehensive aviation weather intelligence platform that simplifies flight planning by transforming complex meteorological data into actionable insights for pilots. Aerolytics aggregates, analyzes, and presents real-time weather information from multiple aviation sources with AI-powered assistance.
+## Run locally
 
-## 🌟 Features
+Use Python 3.13 and Node 22.14 or newer.
 
-### 🔄 **Real-Time Weather Data**
-- **METAR Reports** - Current weather observations with intelligent parsing
-- **TAF Forecasts** - Terminal aerodrome forecasts up to 30 hours
-- **SIGMET Alerts** - Significant meteorological information and warnings
-- **PIREP Integration** - Pilot reports for real-world conditions
-- **Multi-Airport Support** - Both ICAO (KLAX) and IATA (LAX) codes
-
-### 🎯 **Intelligent Analysis**
-- **Weather Categorization** - Green/Yellow/Red risk assessment system  
-- **Route Weather Briefing** - Complete departure to arrival analysis
-- **Hazard Detection** - Automatic identification of severe weather conditions
-- **Coordinate Mapping** - Global airport coordinate database with 50+ major airports
-
-### 🤖 **AI-Powered Assistant**
-- **Gemini Chat Integration** - Natural language weather queries
-- **Context-Aware Responses** - Weather-specific AI assistance
-- **Conversation Memory** - Maintains chat history for better context
-
-### 🌍 **Interactive Visualization**
-- **Flight Map Interface** - Visual route planning with weather overlays
-- **Airport Search** - Intelligent airport code lookup
-- **Responsive Design** - Works on desktop and mobile devices
-
-## 📸 Gallery
-
-<img width="1919" height="945" alt="1" src="https://github.com/user-attachments/assets/95ffe88f-b870-41d8-9f15-e12eee8eae65" />
-
-## 🚀 Quick Start
-
-```bash
-# 1. Clone and setup
-git clone https://github.com/milantony05/aerolytics.git
-cd aerolytics
-
-# 2. Configure environment
-copy .env.example .env
-# Edit .env and add your GEMINI_API_KEY
-
-# 3. Run with Docker (recommended)
-docker-compose up -d
-
-# 4. Access: http://localhost:3000
+```powershell
+uv venv .venv --python 3.13
+uv pip install --python .venv/Scripts/python.exe -r requirements-dev.txt
+.venv/Scripts/python.exe -m uvicorn main:app --app-dir backend --port 8000
+# Another terminal:
+cd frontend
+npm ci
+npm run dev
 ```
 
-**Manual setup (without Docker):**
-```bash
-# Backend
-python -m venv .venv && .venv\Scripts\activate
-pip install -r requirements.txt
-cd backend && uvicorn main:app --reload
+Open http://localhost:5173. Load demo works without a key or weather network access (map tiles require internet). Demo reports are synthetic and explicitly labeled. Toggle dark mode in the header; the preference stays in browser storage. NOTAM text stays in the current tab.
 
-# Frontend (new terminal)
-cd frontend && npm install && npm start
+## Verify
+
+```powershell
+.venv/Scripts/python.exe -m pytest --cov
+cd frontend
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
-**Common commands:** `docker-compose up -d` | `docker-compose down` | `docker-compose logs -f`
+41 backend tests, 5 component tests and 3 browser scenarios were passing at implementation. The coverage gate is 90% for weather parsing/classification and spherical geometry; measured combined coverage is 97%. Live source checks are separate from deterministic tests.
 
-## 📁 Project Structure
+## Architecture
 
-```
-aerolytics/
-├── backend/           # FastAPI backend (Python)
-│   ├── Dockerfile
-│   ├── main.py       # API endpoints
-│   ├── gemini_chat.py # AI chat integration
-│   └── *_parser.py   # Weather data parsers
-├── frontend/         # React frontend
-│   ├── Dockerfile & Dockerfile.dev
-│   ├── nginx.conf
-│   ├── src/
-│   │   ├── App.js         # Main component
-│   │   ├── Map.js         # Flight route map
-│   │   ├── Chatbot.js     # AI assistant
-│   │   ├── SearchInput.js # Airport search
-│   │   └── airportDatabase.js # Airport data
-│   └── public/       # Static assets
-├── docker-compose.yml
-├── requirements.txt
-└── README.md
-```
+Browser → same-origin `/api/briefings` → source adapters → normalization → corridor filtering → evidence-backed response.
 
-## 🔗 API Endpoints
+The API accepts 2–10 ordered four-letter ICAO airports and selected METAR, TAF, PIREP and SIGMET products. Airport coordinates come from AWC station metadata. Requests use at most twelve geographic query boxes per product with four concurrent workers and ten-second upstream timeouts. Budget truncation and missing geometry are reported as partial coverage. Duplicate reports are removed and only the newest METAR/TAF for each station is retained.
 
-**Core Weather:** `/metar/decoded/{icao}` • `/metar/analyzed/{icao}` • `/route-weather/{departure}/{arrival}`  
-**SIGMET Alerts:** `/sigmet/current` • `/sigmet/analysis` • `/sigmet/raw`  
-**AI Chat:** `POST /api/gemini/chat` • `GET /api/gemini/health`  
-**Docs:** http://localhost:8000/docs
+Core modules under `backend/aerolytics` separate provider I/O, METAR interpretation, spherical geometry, briefing assembly, demo fixtures, and HTTP endpoints. Dependencies are injected into the briefing builder. No database, shared conversation history, or persistent server state is required.
 
-## 🛠️ Technology Stack
+## Category policy
 
-**Backend:** FastAPI • Python-METAR • Google Gemini AI • NumPy  
-**Frontend:** React 18.2 • Axios • Leaflet (OpenStreetMap)  
-**Data Sources:** AviationWeather.gov • NOAA • Google Gemini AI  
-**Deployment:** Docker • Nginx • Uvicorn
+Severe: wind/gust at least 25 kt, visibility below 3 SM, ceiling below 500 ft, or TS/FC/VA/FZ weather codes. Significant: wind/gust at least 15 kt, visibility below 5 SM, ceiling below 1,000 ft, or rain/snow/fog. Highest matched severe hazard wins. Missing wind or visibility otherwise produces Unknown. Clear means no rule was triggered, not flight clearance. METAR older than two hours is labeled stale. TAF is presented for source review rather than assigned a METAR severity.
 
-## 🔧 Configuration
+## Limits
 
-Create a `.env` file (copy from `.env.example`) and add:
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-```
+Current snapshot, no estimated passage-time forecast or altitude-aware route clearance. Station observations cannot establish continuous weather coverage between stations. Corridor radius is 50 NM; polygon proximity uses ten-NM route sampling, so near-boundary spatial results are approximate. PIREP coverage is primarily US/North Atlantic. NOTAM text is unvalidated user input. Optional AI wording can be wrong and never changes deterministic categories.
 
-**Ports:** Frontend (3000) • Backend (8000) • API Docs (8000/docs)
+The authoritative AWC OpenAPI schema and a live station request confirmed `/api/data`; an explanatory documentation page showed a conflicting `/api/site` path. The implementation follows the schema. A bounded live test retrieved METAR, TAF and PIREP; SIGMET was unavailable during that test and correctly remained unavailable.
 
-## 📊 Weather Analysis System
+## Vercel
 
-Aerolytics uses a sophisticated 3-tier risk assessment:
+Import this repository with the repository root as the project root. `vercel.json` declares Vercel Services: frontend at `/`, FastAPI at `/api/*`. Services/Python support must be available on the account. Use Preview first; verify `/api/health`, `/api/demo`, a live briefing, and mobile navigation before production promotion. Runtime state is ephemeral. Keep secrets out of browser environment variables.
 
-- 🟢 **GREEN** - Favorable conditions
-  - Wind < 15 knots
-  - Visibility > 5 miles
-  - No significant weather
+Optionally set `GEMINI_API_KEY` as a server environment variable. Local Uvicorn does not automatically load `.env`; set it in your shell. `/api/explain` re-fetches source evidence and sends only normalized facts, never pasted NOTAM text. Configure account-level rate/spend limits before exposing paid AI functionality publicly.
 
-- 🟡 **YELLOW** - Caution advised  
-  - Wind 15-25 knots
-  - Visibility 3-5 miles
-  - Light precipitation
+No Vercel preview has yet been verified. Deployment requires authenticated Vercel access. No production deployment is claimed.
 
-- 🔴 **RED** - Severe conditions
-  - Wind > 25 knots
-  - Visibility < 3 miles
-  - Thunderstorms, severe weather
+## Interview walkthrough
 
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/amazing-feature`
-3. Commit changes: `git commit -m 'Add amazing feature'`
-4. Push and open a Pull Request
-
-Follow PEP 8 (Python) and ESLint (JavaScript) conventions.
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 👨‍💻 Author
-
-**Milan Tony**
-- GitHub: [@milantony05](https://github.com/milantony05)
-- Repository: [aerolytics](https://github.com/milantony05/aerolytics)
-
-## 🙏 Acknowledgments
-
-- **FAA Aviation Weather Center** for providing comprehensive weather data
-- **AviationWeather.gov** for real-time METAR, TAF, and SIGMET data
-- **Google AI** for Gemini integration
-- **FastAPI community** for excellent documentation and support
-- **React community** for modern frontend capabilities
-
----
-
-**✈️ Safe Flying with Aerolytics!** 
-
-*Making aviation weather data accessible, intelligent, and actionable for pilots worldwide.*
+Explain the coded-report problem, then demonstrate a no-key sample, a severe finding and its raw evidence, source failure handling, and dark/mobile layouts. Discuss why missing data is separate from Clear, why geometry uses nautical miles and handles the date line, and why AI is optional. Cite measured tests and coverage, not claims of operational aviation certification.
