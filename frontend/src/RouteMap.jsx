@@ -6,7 +6,6 @@ import {
   Polyline,
   CircleMarker,
   Popup,
-  Tooltip,
   Marker,
   Pane,
   useMap,
@@ -122,18 +121,8 @@ export default function RouteMap({ data, onSelect, satellite = false }) {
                 fillOpacity: 1,
               }}
             >
-              <Tooltip
-                permanent
-                direction="right"
-                offset={[10, 0]}
-                className="airport-label"
-              >
-                {w.icao}
-              </Tooltip>
               <Popup>
-                <strong>{w.icao}</strong>
-                <br />
-                {w.name}
+                <strong>{w.name || "Route airport"}</strong>
                 <br />
                 {w.category}
               </Popup>

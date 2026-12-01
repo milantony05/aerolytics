@@ -55,11 +55,8 @@ test("dashboard shows severity colors and a static departure marker", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Load demo" }).click();
   await expect(page.locator(".plane-marker")).toBeVisible();
-  await expect(page.locator(".leaflet-tooltip.airport-label")).toHaveText([
-    "VOHS",
-    "VOBL",
-    "VOCI",
-  ]);
+  await expect(page.locator(".leaflet-route-airports-pane path")).toHaveCount(3);
+  await expect(page.locator(".leaflet-tooltip")).toHaveCount(0);
   const offset = () =>
     page.locator(".plane-marker").evaluate((plane) => {
       const marker = plane.getBoundingClientRect();
