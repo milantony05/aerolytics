@@ -7,7 +7,7 @@ test("desktop landing fits one screen and demo updates route", async ({
   await page.goto("/");
   await page.getByLabel("Route airports").fill("KJFK KBOS");
   await page.getByRole("button", { name: "Load demo" }).click();
-  await expect(page.getByLabel("Route airports")).toHaveValue("KSFO KSBA KLAX");
+  await expect(page.getByLabel("Route airports")).toHaveValue("VOBL VOCL VOCI");
   await expect(page.getByText("DEMO DATA")).toBeVisible();
   expect(
     await page.evaluate(
@@ -55,6 +55,9 @@ test("dashboard shows severity colors and a static departure marker", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Load demo" }).click();
   await expect(page.locator(".plane-marker")).toBeVisible();
+  await expect(page.locator(".leaflet-tooltip.airport-label")).toHaveText([
+    "VOBL", "VOCL", "VOCI",
+  ]);
   await expect(
     page.getByRole("button", { name: "Replay route animation" }),
   ).toHaveCount(0);
